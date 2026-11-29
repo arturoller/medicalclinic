@@ -3,17 +3,17 @@ package com.arturoller.medicalclinic.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 
-@Schema(description = "Nowa placówka. Nazwa musi być unikalna.")
+@Schema(description = "New institution. The name must be unique.")
 public record CreateInstitutionCommand(
-        @Schema(example = "Przychodnia Centrum")
+        @Schema(example = "Central Clinic")
         @NotBlank String name,
         @Schema(example = "Warszawa")
         @NotBlank String city,
-        @Schema(description = "Kod pocztowy", example = "00-001")
+        @Schema(description = "Postal code", example = "00-001")
         @NotBlank String postCode,
         @Schema(example = "Marszałkowska")
         @NotBlank String street,
-        @Schema(description = "Numer budynku, może zawierać literę", example = "10A")
+        @Schema(description = "Building number, may contain a letter", example = "10A")
         @NotBlank String buildingNumber
 ) {
 }

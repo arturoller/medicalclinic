@@ -44,7 +44,7 @@ public class UserService {
     @Transactional
     public UserDto create(CreateUserCommand command) {
         if (userRepository.existsByEmail(command.email())) {
-            throw new EmailAlreadyTakenException("Adres e-mail jest już zajęty: " + command.email());
+            throw new EmailAlreadyTakenException("Email already exists: " + command.email());
         }
         User user = userRepository.save(userMapper.toModel(command));
         return userMapper.toDto(user);
@@ -54,7 +54,7 @@ public class UserService {
     public UserDto update(Long userId, UpdateUserCommand command) {
         User user = findById(userId);
         if (!user.getEmail().equals(command.email()) && userRepository.existsByEmail(command.email())) {
-            throw new EmailAlreadyTakenException("Adres e-mail jest już zajęty: " + command.email());
+            throw new EmailAlreadyTakenException("Email already exists: " + command.email());
         }
         user.update(command);
         return userMapper.toDto(userRepository.save(user));
@@ -64,10 +64,10 @@ public class UserService {
     public void changePassword(Long userId, ChangePasswordUserCommand command) {
         User user = findById(userId);
         if (!passwordEncoder.matches(command.currentPassword(), user.getPasswordHash())) {
-            throw new UserCurrentPasswordDoesNotMatchException("Aktualne hasło jest niepoprawne");
+            throw new UserCurrentPasswordDoesNotMatchException("Current password is incorrect");
         }
         if (passwordEncoder.matches(command.newPassword(), user.getPasswordHash())) {
-            throw new UserNewPasswordIsTheSameException("Nowe hasło musi być inne niż aktualne");
+            throw new UserNewPasswordIsTheSameException("New password must be different from the current one");
         }
         user.changePassword(passwordEncoder.encode(command.newPassword()));
         userRepository.save(user);
@@ -77,16 +77,16 @@ public class UserService {
     public void delete(Long userId) {
         User user = findById(userId);
         if (patientRepository.existsByUserId(userId)) {
-            throw new UserAlreadyAssignedException("Użytkownik " + userId + " jest powiązany z pacjentem");
+            throw new UserAlreadyAssignedException("User is assigned to a patient: " + userId);
         }
         if (doctorRepository.existsByUserId(userId)) {
-            throw new UserAlreadyAssignedException("Użytkownik " + userId + " jest powiązany z lekarzem");
+            throw new UserAlreadyAssignedException("User is assigned to a doctor: " + userId);
         }
         userRepository.delete(user);
     }
 
     private User findById(Long userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("Nie znaleziono użytkownika: " + userId));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + userId));
     }
 }

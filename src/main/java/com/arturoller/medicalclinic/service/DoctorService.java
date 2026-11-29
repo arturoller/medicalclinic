@@ -53,7 +53,7 @@ public class DoctorService {
     public DoctorDto save(CreateDoctorCommand command) {
         User user = findUserById(command.userId());
         if (doctorRepository.existsByUserId(command.userId())) {
-            throw new UserAlreadyAssignedException("Użytkownik " + command.userId() + " jest już przypisany do innego lekarza");
+            throw new UserAlreadyAssignedException("User already assigned to another doctor: " + command.userId());
         }
         Doctor doctor = doctorMapper.toModel(command);
         doctor.setUser(user);
@@ -71,13 +71,13 @@ public class DoctorService {
     public void delete(Long doctorId) {
         Doctor doctor = findDoctorById(doctorId);
         if (!doctor.getPatients().isEmpty()) {
-            throw new DoctorAlreadyAssignedException("Lekarz " + doctorId + " ma przypisanych pacjentów");
+            throw new DoctorAlreadyAssignedException("Doctor is assigned to patient: " + doctorId);
         }
         if (!doctor.getInstitutions().isEmpty()) {
-            throw new DoctorAlreadyAssignedException("Lekarz " + doctorId + " jest przypisany do placówek");
+            throw new DoctorAlreadyAssignedException("Doctor is assigned to institution: " + doctorId);
         }
         if (visitRepository.existsByDoctorId(doctorId)) {
-            throw new DoctorAlreadyAssignedException("Lekarz " + doctorId + " ma wizyty");
+            throw new DoctorAlreadyAssignedException("Doctor has visits: " + doctorId);
         }
         doctorRepository.delete(doctor);
     }
@@ -87,7 +87,7 @@ public class DoctorService {
         Doctor doctor = findDoctorById(doctorId);
         Patient patient = findPatientById(patientId);
         if (doctor.hasPatient(patient)) {
-            throw new PatientAlreadyAssignedException("Pacjent " + patientId + " jest już przypisany do lekarza " + doctorId);
+            throw new PatientAlreadyAssignedException("Patient " + patientId + " is already assigned to doctor " + doctorId);
         }
         doctor.assignPatient(patient);
         doctorRepository.save(doctor);
@@ -98,7 +98,7 @@ public class DoctorService {
         Doctor doctor = findDoctorById(doctorId);
         Patient patient = findPatientById(patientId);
         if (!doctor.hasPatient(patient)) {
-            throw new PatientNotAssignedException("Pacjent " + patientId + " nie jest przypisany do lekarza " + doctorId);
+            throw new PatientNotAssignedException("Patient " + patientId + " is not assigned to doctor " + doctorId);
         }
         doctor.unassignPatient(patient);
         doctorRepository.save(doctor);
@@ -118,7 +118,7 @@ public class DoctorService {
         Doctor doctor = findDoctorById(doctorId);
         Institution institution = findInstitutionById(institutionId);
         if (doctor.hasInstitution(institution)) {
-            throw new InstitutionAlreadyAssignedException("Placówka " + institutionId + " jest już przypisana do lekarza " + doctorId);
+            throw new InstitutionAlreadyAssignedException("Institution " + institutionId + " is already assigned to doctor " + doctorId);
         }
         doctor.assignInstitution(institution);
         doctorRepository.save(doctor);
@@ -129,7 +129,7 @@ public class DoctorService {
         Doctor doctor = findDoctorById(doctorId);
         Institution institution = findInstitutionById(institutionId);
         if (!doctor.hasInstitution(institution)) {
-            throw new InstitutionNotAssignedException("Placówka " + institutionId + " nie jest przypisana do lekarza " + doctorId);
+            throw new InstitutionNotAssignedException("Institution " + institutionId + " is not assigned to doctor " + doctorId);
         }
         doctor.unassignInstitution(institution);
         doctorRepository.save(doctor);
@@ -146,27 +146,27 @@ public class DoctorService {
 
     private void ensureDoctorExists(Long doctorId) {
         if (!doctorRepository.existsById(doctorId)) {
-            throw new DoctorNotFoundException("Nie znaleziono lekarza: " + doctorId);
+            throw new DoctorNotFoundException("Doctor not found: " + doctorId);
         }
     }
 
     private User findUserById(Long userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("Nie znaleziono użytkownika: " + userId));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + userId));
     }
 
     private Patient findPatientById(Long patientId) {
         return patientRepository.findById(patientId)
-                .orElseThrow(() -> new PatientNotFoundException("Nie znaleziono pacjenta: " + patientId));
+                .orElseThrow(() -> new PatientNotFoundException("Patient not found: " + patientId));
     }
 
     private Doctor findDoctorById(Long doctorId) {
         return doctorRepository.findById(doctorId)
-                .orElseThrow(() -> new DoctorNotFoundException("Nie znaleziono lekarza: " + doctorId));
+                .orElseThrow(() -> new DoctorNotFoundException("Doctor not found: " + doctorId));
     }
 
     private Institution findInstitutionById(Long institutionId) {
         return institutionRepository.findById(institutionId)
-                .orElseThrow(() -> new InstitutionNotFoundException("Nie znaleziono placówki: " + institutionId));
+                .orElseThrow(() -> new InstitutionNotFoundException("Institution not found: " + institutionId));
     }
 }

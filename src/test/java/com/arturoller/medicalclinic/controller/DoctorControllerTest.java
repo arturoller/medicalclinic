@@ -82,12 +82,12 @@ class DoctorControllerTest {
     void list_InvalidSortField_Returns400() throws Exception {
         // given
         when(doctorService.list(PageRequest.of(0, 10, Sort.by("xyz"))))
-                .thenThrow(new InvalidSortFieldException("Niedozwolone pole sortowania: xyz. Dozwolone pola: firstName, id, lastName"));
+                .thenThrow(new InvalidSortFieldException("Invalid sort field xyz. Allowed fields are: firstName, id, lastName"));
 
         // when + then
         mockMvc.perform(get("/doctors").param("sort", "xyz"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Niedozwolone pole sortowania: xyz. Dozwolone pola: firstName, id, lastName"))
+                .andExpect(jsonPath("$.message").value("Invalid sort field xyz. Allowed fields are: firstName, id, lastName"))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
     }
 
@@ -108,12 +108,12 @@ class DoctorControllerTest {
     @Test
     void getById_DoctorNotFound_Returns404() throws Exception {
         // given
-        when(doctorService.getById(1L)).thenThrow(new DoctorNotFoundException("Nie znaleziono lekarza: 1"));
+        when(doctorService.getById(1L)).thenThrow(new DoctorNotFoundException("Doctor not found: 1"));
 
         // when + then
         mockMvc.perform(get("/doctors/{doctorId}", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono lekarza: 1"))
+                .andExpect(jsonPath("$.message").value("Doctor not found: 1"))
                 .andExpect(jsonPath("$.status").value("NOT_FOUND"));
     }
 
@@ -138,14 +138,14 @@ class DoctorControllerTest {
     void update_DoctorNotFound_Returns404() throws Exception {
         // given
         UpdateDoctorCommand command = new UpdateDoctorCommand("Ewa Maria", "Zielińska", "600999999");
-        when(doctorService.update(1L, command)).thenThrow(new DoctorNotFoundException("Nie znaleziono lekarza: 1"));
+        when(doctorService.update(1L, command)).thenThrow(new DoctorNotFoundException("Doctor not found: 1"));
 
         // when + then
         mockMvc.perform(put("/doctors/{doctorId}", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono lekarza: 1"));
+                .andExpect(jsonPath("$.message").value("Doctor not found: 1"));
     }
 
     // ---------- DELETE /doctors/{id} ----------
@@ -162,24 +162,24 @@ class DoctorControllerTest {
     @Test
     void delete_DoctorNotFound_Returns404() throws Exception {
         // given
-        doThrow(new DoctorNotFoundException("Nie znaleziono lekarza: 1")).when(doctorService).delete(1L);
+        doThrow(new DoctorNotFoundException("Doctor not found: 1")).when(doctorService).delete(1L);
 
         // when + then
         mockMvc.perform(delete("/doctors/{doctorId}", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono lekarza: 1"));
+                .andExpect(jsonPath("$.message").value("Doctor not found: 1"));
     }
 
     @Test
     void delete_DoctorHasAssignments_Returns409() throws Exception {
         // given
-        doThrow(new DoctorAlreadyAssignedException("Lekarz 1 ma przypisanych pacjentów"))
+        doThrow(new DoctorAlreadyAssignedException("Doctor is assigned to patient: 1"))
                 .when(doctorService).delete(1L);
 
         // when + then
         mockMvc.perform(delete("/doctors/{doctorId}", 1L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Lekarz 1 ma przypisanych pacjentów"))
+                .andExpect(jsonPath("$.message").value("Doctor is assigned to patient: 1"))
                 .andExpect(jsonPath("$.status").value("CONFLICT"));
     }
 
@@ -211,7 +211,7 @@ class DoctorControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("userId: jest wymagane"));
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'userId'"), containsString("default message [must not be null]"))));
 
         verifyNoInteractions(doctorService);
     }
@@ -226,7 +226,7 @@ class DoctorControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("userId: musi być większe od 0"));
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'userId'"), containsString("default message [must be greater than 0]"))));
 
         verifyNoInteractions(doctorService);
     }
@@ -235,14 +235,14 @@ class DoctorControllerTest {
     void create_UserNotFound_Returns404() throws Exception {
         // given
         CreateDoctorCommand command = new CreateDoctorCommand(5L, "Marek", "Lewandowski", "601200300");
-        when(doctorService.save(command)).thenThrow(new UserNotFoundException("Nie znaleziono użytkownika: 5"));
+        when(doctorService.save(command)).thenThrow(new UserNotFoundException("User not found: 5"));
 
         // when + then
         mockMvc.perform(post("/doctors")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono użytkownika: 5"));
+                .andExpect(jsonPath("$.message").value("User not found: 5"));
     }
 
     @Test
@@ -250,14 +250,14 @@ class DoctorControllerTest {
         // given
         CreateDoctorCommand command = new CreateDoctorCommand(5L, "Marek", "Lewandowski", "601200300");
         when(doctorService.save(command))
-                .thenThrow(new UserAlreadyAssignedException("Użytkownik 5 jest już przypisany do innego lekarza"));
+                .thenThrow(new UserAlreadyAssignedException("User already assigned to another doctor: 5"));
 
         // when + then
         mockMvc.perform(post("/doctors")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Użytkownik 5 jest już przypisany do innego lekarza"));
+                .andExpect(jsonPath("$.message").value("User already assigned to another doctor: 5"));
     }
 
     // ---------- /doctors/{id}/patients ----------
@@ -305,24 +305,24 @@ class DoctorControllerTest {
     void getPatients_InvalidSortField_Returns400() throws Exception {
         // given
         when(doctorService.getPatients(1L, PageRequest.of(0, 10, Sort.by("xyz"))))
-                .thenThrow(new InvalidSortFieldException("Niedozwolone pole sortowania: xyz. Dozwolone pola: birthday, firstName, id, lastName"));
+                .thenThrow(new InvalidSortFieldException("Invalid sort field xyz. Allowed fields are: birthday, firstName, id, lastName"));
 
         // when + then
         mockMvc.perform(get("/doctors/{doctorId}/patients", 1L).param("sort", "xyz"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Niedozwolone pole sortowania: xyz. Dozwolone pola: birthday, firstName, id, lastName"));
+                .andExpect(jsonPath("$.message").value("Invalid sort field xyz. Allowed fields are: birthday, firstName, id, lastName"));
     }
 
     @Test
     void getPatients_DoctorNotFound_Returns404() throws Exception {
         // given
         when(doctorService.getPatients(eq(1L), any(Pageable.class)))
-                .thenThrow(new DoctorNotFoundException("Nie znaleziono lekarza: 1"));
+                .thenThrow(new DoctorNotFoundException("Doctor not found: 1"));
 
         // when + then
         mockMvc.perform(get("/doctors/{doctorId}/patients", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono lekarza: 1"));
+                .andExpect(jsonPath("$.message").value("Doctor not found: 1"));
     }
 
     @Test
@@ -337,25 +337,25 @@ class DoctorControllerTest {
     @Test
     void assignPatient_PatientNotFound_Returns404() throws Exception {
         // given
-        doThrow(new PatientNotFoundException("Nie znaleziono pacjenta: 2"))
+        doThrow(new PatientNotFoundException("Patient not found: 2"))
                 .when(doctorService).assignPatient(1L, 2L);
 
         // when + then
         mockMvc.perform(post("/doctors/{doctorId}/patients/{patientId}", 1L, 2L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono pacjenta: 2"));
+                .andExpect(jsonPath("$.message").value("Patient not found: 2"));
     }
 
     @Test
     void assignPatient_AlreadyAssigned_Returns409() throws Exception {
         // given
-        doThrow(new PatientAlreadyAssignedException("Pacjent 2 jest już przypisany do lekarza 1"))
+        doThrow(new PatientAlreadyAssignedException("Patient 2 is already assigned to doctor 1"))
                 .when(doctorService).assignPatient(1L, 2L);
 
         // when + then
         mockMvc.perform(post("/doctors/{doctorId}/patients/{patientId}", 1L, 2L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Pacjent 2 jest już przypisany do lekarza 1"));
+                .andExpect(jsonPath("$.message").value("Patient 2 is already assigned to doctor 1"));
     }
 
     @Test
@@ -370,25 +370,25 @@ class DoctorControllerTest {
     @Test
     void unassignPatient_DoctorNotFound_Returns404() throws Exception {
         // given
-        doThrow(new DoctorNotFoundException("Nie znaleziono lekarza: 1"))
+        doThrow(new DoctorNotFoundException("Doctor not found: 1"))
                 .when(doctorService).unassignPatient(1L, 2L);
 
         // when + then
         mockMvc.perform(delete("/doctors/{doctorId}/patients/{patientId}", 1L, 2L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono lekarza: 1"));
+                .andExpect(jsonPath("$.message").value("Doctor not found: 1"));
     }
 
     @Test
     void unassignPatient_NotAssigned_Returns409() throws Exception {
         // given
-        doThrow(new PatientNotAssignedException("Pacjent 2 nie jest przypisany do lekarza 1"))
+        doThrow(new PatientNotAssignedException("Patient 2 is not assigned to doctor 1"))
                 .when(doctorService).unassignPatient(1L, 2L);
 
         // when + then
         mockMvc.perform(delete("/doctors/{doctorId}/patients/{patientId}", 1L, 2L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Pacjent 2 nie jest przypisany do lekarza 1"));
+                .andExpect(jsonPath("$.message").value("Patient 2 is not assigned to doctor 1"));
     }
 
     // ---------- /doctors/{id}/institutions ----------
@@ -435,24 +435,24 @@ class DoctorControllerTest {
     void getInstitutions_InvalidSortField_Returns400() throws Exception {
         // given
         when(doctorService.getInstitutions(1L, PageRequest.of(0, 10, Sort.by("xyz"))))
-                .thenThrow(new InvalidSortFieldException("Niedozwolone pole sortowania: xyz. Dozwolone pola: city, id, name"));
+                .thenThrow(new InvalidSortFieldException("Invalid sort field xyz. Allowed fields are: city, id, name"));
 
         // when + then
         mockMvc.perform(get("/doctors/{doctorId}/institutions", 1L).param("sort", "xyz"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Niedozwolone pole sortowania: xyz. Dozwolone pola: city, id, name"));
+                .andExpect(jsonPath("$.message").value("Invalid sort field xyz. Allowed fields are: city, id, name"));
     }
 
     @Test
     void getInstitutions_DoctorNotFound_Returns404() throws Exception {
         // given
         when(doctorService.getInstitutions(eq(1L), any(Pageable.class)))
-                .thenThrow(new DoctorNotFoundException("Nie znaleziono lekarza: 1"));
+                .thenThrow(new DoctorNotFoundException("Doctor not found: 1"));
 
         // when + then
         mockMvc.perform(get("/doctors/{doctorId}/institutions", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono lekarza: 1"));
+                .andExpect(jsonPath("$.message").value("Doctor not found: 1"));
     }
 
     @Test
@@ -467,25 +467,25 @@ class DoctorControllerTest {
     @Test
     void assignInstitution_InstitutionNotFound_Returns404() throws Exception {
         // given
-        doThrow(new InstitutionNotFoundException("Nie znaleziono placówki: 3"))
+        doThrow(new InstitutionNotFoundException("Institution not found: 3"))
                 .when(doctorService).assignInstitution(1L, 3L);
 
         // when + then
         mockMvc.perform(post("/doctors/{doctorId}/institutions/{institutionId}", 1L, 3L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono placówki: 3"));
+                .andExpect(jsonPath("$.message").value("Institution not found: 3"));
     }
 
     @Test
     void assignInstitution_AlreadyAssigned_Returns409() throws Exception {
         // given
-        doThrow(new InstitutionAlreadyAssignedException("Placówka 3 jest już przypisana do lekarza 1"))
+        doThrow(new InstitutionAlreadyAssignedException("Institution 3 is already assigned to doctor 1"))
                 .when(doctorService).assignInstitution(1L, 3L);
 
         // when + then
         mockMvc.perform(post("/doctors/{doctorId}/institutions/{institutionId}", 1L, 3L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Placówka 3 jest już przypisana do lekarza 1"));
+                .andExpect(jsonPath("$.message").value("Institution 3 is already assigned to doctor 1"));
     }
 
     @Test
@@ -500,67 +500,67 @@ class DoctorControllerTest {
     @Test
     void unassignInstitution_DoctorNotFound_Returns404() throws Exception {
         // given
-        doThrow(new DoctorNotFoundException("Nie znaleziono lekarza: 1"))
+        doThrow(new DoctorNotFoundException("Doctor not found: 1"))
                 .when(doctorService).unassignInstitution(1L, 3L);
 
         // when + then
         mockMvc.perform(delete("/doctors/{doctorId}/institutions/{institutionId}", 1L, 3L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono lekarza: 1"));
+                .andExpect(jsonPath("$.message").value("Doctor not found: 1"));
     }
 
     @Test
     void unassignInstitution_NotAssigned_Returns409() throws Exception {
         // given
-        doThrow(new InstitutionNotAssignedException("Placówka 3 nie jest przypisana do lekarza 1"))
+        doThrow(new InstitutionNotAssignedException("Institution 3 is not assigned to doctor 1"))
                 .when(doctorService).unassignInstitution(1L, 3L);
 
         // when + then
         mockMvc.perform(delete("/doctors/{doctorId}/institutions/{institutionId}", 1L, 3L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Placówka 3 nie jest przypisana do lekarza 1"));
+                .andExpect(jsonPath("$.message").value("Institution 3 is not assigned to doctor 1"));
     }
 
-    // ---------- błędy frameworka -> polskie komunikaty (MedicalClinicExceptionHandler) ----------
+    // ---------- framework errors -> English messages (MedicalClinicExceptionHandler) ----------
 
     @Test
-    void create_MalformedJson_Returns400WithPolishMessage() throws Exception {
+    void create_MalformedJson_Returns400WithEnglishMessage() throws Exception {
         // when + then
         mockMvc.perform(post("/doctors")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{ to nie jest json"))
+                        .content("{ this is not json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
-                        .value("Nie można odczytać treści żądania – sprawdź poprawność JSON-a i formaty pól"))
+                        .value(startsWith("JSON parse error")))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
 
         verifyNoInteractions(doctorService);
     }
 
     @Test
-    void getById_NonNumericId_Returns400WithPolishMessage() throws Exception {
+    void getById_NonNumericId_Returns400WithEnglishMessage() throws Exception {
         // when + then
         mockMvc.perform(get("/doctors/{doctorId}", "abc"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Niepoprawna wartość parametru doctorId: abc"))
+                .andExpect(jsonPath("$.message").value(startsWith("Method parameter 'doctorId': Failed to convert")))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
 
         verifyNoInteractions(doctorService);
     }
 
     @Test
-    void unsupportedMethod_PatchOnDoctors_Returns405WithPolishMessage() throws Exception {
+    void unsupportedMethod_PatchOnDoctors_Returns405WithEnglishMessage() throws Exception {
         // when + then
         mockMvc.perform(patch("/doctors"))
                 .andExpect(status().isMethodNotAllowed())
-                .andExpect(jsonPath("$.message").value(startsWith("Metoda PATCH nie jest obsługiwana")))
+                .andExpect(jsonPath("$.message").value(startsWith("Request method 'PATCH' is not supported")))
                 .andExpect(jsonPath("$.status").value("METHOD_NOT_ALLOWED"));
 
         verifyNoInteractions(doctorService);
     }
 
     @Test
-    void create_BlankFirstName_Returns400WithPolishValidationMessage() throws Exception {
+    void create_BlankFirstName_Returns400WithEnglishValidationMessage() throws Exception {
         // given
         CreateDoctorCommand command = new CreateDoctorCommand(5L, " ", "Lewandowski", "601200300");
 
@@ -569,7 +569,7 @@ class DoctorControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("firstName: nie może być puste")))
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'firstName'"), containsString("default message [must not be blank]"))))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
 
         verifyNoInteractions(doctorService);
@@ -583,10 +583,12 @@ class DoctorControllerTest {
                         .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(allOf(
-                        containsString("userId: jest wymagane"),
-                        containsString("firstName: nie może być puste"),
-                        containsString("lastName: nie może być puste"),
-                        containsString("phoneNumber: nie może być puste"))));
+                        containsString("on field 'userId'"),
+                        containsString("on field 'firstName'"),
+                        containsString("on field 'lastName'"),
+                        containsString("on field 'phoneNumber'"),
+                        containsString("default message [must not be null]"),
+                        containsString("default message [must not be blank]"))));
 
         verifyNoInteractions(doctorService);
     }

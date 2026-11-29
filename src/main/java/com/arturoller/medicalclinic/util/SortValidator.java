@@ -13,8 +13,8 @@ public class SortValidator {
         for (Sort.Order order : sort) {
             String property = order.getProperty();
             if (!allowedFields.contains(property)) {
-                throw new InvalidSortFieldException("Niedozwolone pole sortowania: " + property
-                        + ". Dozwolone pola: " + allowedFields.stream().sorted().collect(Collectors.joining(", ")));
+                throw new InvalidSortFieldException("Invalid sort field " + property
+                        + ". Allowed fields are: " + allowedFields.stream().sorted().collect(Collectors.joining(", ")));
             }
         }
     }

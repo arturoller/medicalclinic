@@ -23,6 +23,9 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -85,12 +88,12 @@ class PatientControllerTest {
     void list_InvalidSortField_Returns400() throws Exception {
         // given
         when(patientService.list(PageRequest.of(0, 10, Sort.by("xyz"))))
-                .thenThrow(new InvalidSortFieldException("Niedozwolone pole sortowania: xyz. Dozwolone pola: birthday, firstName, id, lastName"));
+                .thenThrow(new InvalidSortFieldException("Invalid sort field xyz. Allowed fields are: birthday, firstName, id, lastName"));
 
         // when + then
         mockMvc.perform(get("/patients").param("sort", "xyz"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Niedozwolone pole sortowania: xyz. Dozwolone pola: birthday, firstName, id, lastName"))
+                .andExpect(jsonPath("$.message").value("Invalid sort field xyz. Allowed fields are: birthday, firstName, id, lastName"))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
     }
 
@@ -112,12 +115,12 @@ class PatientControllerTest {
     @Test
     void getById_PatientNotFound_Returns404() throws Exception {
         // given
-        when(patientService.getById(1L)).thenThrow(new PatientNotFoundException("Nie znaleziono pacjenta: 1"));
+        when(patientService.getById(1L)).thenThrow(new PatientNotFoundException("Patient not found: 1"));
 
         // when + then
         mockMvc.perform(get("/patients/{patientId}", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono pacjenta: 1"))
+                .andExpect(jsonPath("$.message").value("Patient not found: 1"))
                 .andExpect(jsonPath("$.status").value("NOT_FOUND"));
     }
 
@@ -141,14 +144,14 @@ class PatientControllerTest {
     void update_PatientNotFound_Returns404() throws Exception {
         // given
         UpdatePatientCommand command = new UpdatePatientCommand("Jan Kuba", "Kowalski", "500678200", LocalDate.of(1985, 3, 12));
-        when(patientService.update(1L, command)).thenThrow(new PatientNotFoundException("Nie znaleziono pacjenta: 1"));
+        when(patientService.update(1L, command)).thenThrow(new PatientNotFoundException("Patient not found: 1"));
 
         // when + then
         mockMvc.perform(put("/patients/{patientId}", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono pacjenta: 1"));
+                .andExpect(jsonPath("$.message").value("Patient not found: 1"));
     }
 
     @Test
@@ -161,7 +164,7 @@ class PatientControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("birthday: jest wymagane"));
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'birthday'"), containsString("default message [must not be null]"))));
 
         verifyNoInteractions(patientService);
     }
@@ -178,23 +181,23 @@ class PatientControllerTest {
     @Test
     void delete_PatientNotFound_Returns404() throws Exception {
         // given
-        doThrow(new PatientNotFoundException("Nie znaleziono pacjenta: 1")).when(patientService).delete(1L);
+        doThrow(new PatientNotFoundException("Patient not found: 1")).when(patientService).delete(1L);
 
         // when + then
         mockMvc.perform(delete("/patients/{patientId}", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono pacjenta: 1"));
+                .andExpect(jsonPath("$.message").value("Patient not found: 1"));
     }
 
     @Test
     void delete_PatientAssigned_Returns409() throws Exception {
         // given
-        doThrow(new PatientAlreadyAssignedException("Pacjent 1 jest przypisany do lekarza")).when(patientService).delete(1L);
+        doThrow(new PatientAlreadyAssignedException("Patient is assigned to doctor: 1")).when(patientService).delete(1L);
 
         // when + then
         mockMvc.perform(delete("/patients/{patientId}", 1L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Pacjent 1 jest przypisany do lekarza"))
+                .andExpect(jsonPath("$.message").value("Patient is assigned to doctor: 1"))
                 .andExpect(jsonPath("$.status").value("CONFLICT"));
     }
 
@@ -226,7 +229,7 @@ class PatientControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("userId: jest wymagane"));
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'userId'"), containsString("default message [must not be null]"))));
 
         verifyNoInteractions(patientService);
     }
@@ -235,14 +238,14 @@ class PatientControllerTest {
     void create_UserNotFound_Returns404() throws Exception {
         // given
         CreatePatientCommand command = new CreatePatientCommand(5L, "Anna", "Nowak", "501200300", LocalDate.of(1992, 7, 24));
-        when(patientService.create(command)).thenThrow(new UserNotFoundException("Nie znaleziono użytkownika: 5"));
+        when(patientService.create(command)).thenThrow(new UserNotFoundException("User not found: 5"));
 
         // when + then
         mockMvc.perform(post("/patients")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono użytkownika: 5"));
+                .andExpect(jsonPath("$.message").value("User not found: 5"));
     }
 
     @Test
@@ -250,14 +253,14 @@ class PatientControllerTest {
         // given
         CreatePatientCommand command = new CreatePatientCommand(5L, "Anna", "Nowak", "501200300", LocalDate.of(1992, 7, 24));
         when(patientService.create(command))
-                .thenThrow(new UserAlreadyAssignedException("Użytkownik 5 jest już przypisany do innego pacjenta"));
+                .thenThrow(new UserAlreadyAssignedException("User already assigned to another patient: 5"));
 
         // when + then
         mockMvc.perform(post("/patients")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Użytkownik 5 jest już przypisany do innego pacjenta"));
+                .andExpect(jsonPath("$.message").value("User already assigned to another patient: 5"));
     }
 
     @Test
@@ -265,10 +268,10 @@ class PatientControllerTest {
         // when + then
         mockMvc.perform(post("/patients")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{ to nie jest json"))
+                        .content("{ this is not json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
-                        .value("Nie można odczytać treści żądania – sprawdź poprawność JSON-a i formaty pól"));
+                        .value(startsWith("JSON parse error")));
 
         verifyNoInteractions(patientService);
     }
@@ -286,7 +289,7 @@ class PatientControllerTest {
                         .content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
-                        .value("Nie można odczytać treści żądania – sprawdź poprawność JSON-a i formaty pól"));
+                        .value(startsWith("JSON parse error")));
 
         verifyNoInteractions(patientService);
     }

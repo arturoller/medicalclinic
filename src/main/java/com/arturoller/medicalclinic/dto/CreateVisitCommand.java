@@ -6,15 +6,15 @@ import jakarta.validation.constraints.Positive;
 
 import java.time.LocalDateTime;
 
-@Schema(description = "Nowy termin. Początek i koniec na pełny kwadrans (:00/:15/:30/:45), początek w przyszłości.")
+@Schema(description = "New visit. Start and end on a full quarter hour (:00/:15/:30/:45), start in the future.")
 public record CreateVisitCommand(
-        @Schema(description = "ID lekarza", example = "1")
+        @Schema(description = "Doctor ID", example = "1")
         @NotNull @Positive Long doctorId,
-        @Schema(description = "ID placówki, w której lekarz pracuje", example = "1")
+        @Schema(description = "ID of the institution where the doctor works", example = "1")
         @NotNull @Positive Long institutionId,
-        @Schema(description = "Początek (czas serwera)", example = "2030-01-15T09:00:00")
+        @Schema(description = "Start (server time)", example = "2030-01-15T09:00:00")
         @NotNull LocalDateTime startTime,
-        @Schema(description = "Koniec, później niż początek", example = "2030-01-15T09:30:00")
+        @Schema(description = "End, later than the start", example = "2030-01-15T09:30:00")
         @NotNull LocalDateTime endTime
 ) {
 }

@@ -34,25 +34,25 @@ public class MedicalClinicExceptionHandler extends ResponseEntityExceptionHandle
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<ErrorMessageDto> handleOptimisticLock(ObjectOptimisticLockingFailureException e) {
         log.warn("Optimistic lock conflict", e);
-        return error(HttpStatus.CONFLICT, "Dane zostały w międzyczasie zmienione przez inne żądanie, spróbuj ponownie");
+        return error(HttpStatus.CONFLICT, "Resource was modified by another request, please retry");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorMessageDto> handleDataIntegrity(DataIntegrityViolationException e) {
         log.warn("Data integrity violation", e);
-        return error(HttpStatus.CONFLICT, "Żądanie jest sprzeczne z istniejącymi danymi");
+        return error(HttpStatus.CONFLICT, "Request conflicts with existing data");
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorMessageDto> handleUnexpected(Exception e) {
         log.error("Unexpected error", e);
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Nieoczekiwany błąd serwera");
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
     }
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + fieldErrorMessage(error))
+                .map(error -> error.getField() + ": " + error)
                 .collect(Collectors.joining(", "));
         log.debug("Method argument not valid: {}", message);
         return handleExceptionInternal(e, ProblemDetail.forStatusAndDetail(status, message),
@@ -61,41 +61,9 @@ public class MedicalClinicExceptionHandler extends ResponseEntityExceptionHandle
 
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception e, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
-        String message = resolveMessage(e, body);
-        log.debug("Exception internal: {}", message);
-        ErrorMessageDto dto = new ErrorMessageDto(message, HttpStatus.valueOf(statusCode.value()));
+        log.debug("Exception internal: {}", e.getMessage());
+        ErrorMessageDto dto = new ErrorMessageDto(e.getMessage(), HttpStatus.valueOf(statusCode.value()));
         return super.handleExceptionInternal(e, dto, headers, statusCode, request);
-    }
-
-    // Błąd konwersji (np. "abc" w polu daty) ma domyślnie angielski komunikat Springa – podmieniamy go
-    private static String fieldErrorMessage(FieldError error) {
-        return error.isBindingFailure() ? "niepoprawny format wartości" : error.getDefaultMessage();
-    }
-
-    // Spring zwraca własne, angielskie opisy błędów – zastępujemy je polskimi
-    private static String resolveMessage(Exception e, Object body) {
-        if (e instanceof MethodArgumentNotValidException && body instanceof ProblemDetail pd && pd.getDetail() != null) {
-            return pd.getDetail();
-        }
-        return switch (e) {
-            case HttpMessageNotReadableException ignored ->
-                    "Nie można odczytać treści żądania – sprawdź poprawność JSON-a i formaty pól";
-            case MethodArgumentTypeMismatchException ex ->
-                    "Niepoprawna wartość parametru " + ex.getName() + ": " + ex.getValue();
-            case TypeMismatchException ex ->
-                    "Niepoprawna wartość pola " + ex.getPropertyName() + ": " + ex.getValue();
-            case MissingServletRequestParameterException ex ->
-                    "Brak wymaganego parametru: " + ex.getParameterName();
-            case HttpRequestMethodNotSupportedException ex ->
-                    "Metoda " + ex.getMethod() + " nie jest obsługiwana dla tego adresu";
-            case HttpMediaTypeNotSupportedException ex ->
-                    "Nieobsługiwany typ treści: " + ex.getContentType() + " – użyj application/json";
-            case HttpMediaTypeNotAcceptableException ignored ->
-                    "Nie można zwrócić odpowiedzi w żądanym formacie – użyj application/json";
-            case NoResourceFoundException ex ->
-                    "Nie znaleziono zasobu: " + ex.getResourcePath();
-            default -> "Nie udało się przetworzyć żądania";
-        };
     }
 
     private static ResponseEntity<ErrorMessageDto> error(HttpStatus status, String message) {

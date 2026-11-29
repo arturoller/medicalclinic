@@ -87,8 +87,8 @@ class PatientServiceTest {
                 () -> patientService.list(pageable));
 
         // then
-        // kolejność dozwolonych pól pochodzi z Set.of(), więc sprawdzamy tylko początek komunikatu
-        assertTrue(exception.getMessage().startsWith("Niedozwolone pole sortowania: phoneNumber. Dozwolone pola: "),
+        // the order of allowed fields comes from Set.of(), so only the start of the message is checked
+        assertTrue(exception.getMessage().startsWith("Invalid sort field phoneNumber. Allowed fields are: "),
                 exception.getMessage());
         verify(patientRepository, never()).findAll(any(Pageable.class));
     }
@@ -141,7 +141,7 @@ class PatientServiceTest {
         PatientNotFoundException exception = assertThrows(PatientNotFoundException.class, () -> patientService.getById(1L));
 
         // then
-        assertEquals("Nie znaleziono pacjenta: 1", exception.getMessage());
+        assertEquals("Patient not found: 1", exception.getMessage());
     }
 
     @Test
@@ -179,7 +179,7 @@ class PatientServiceTest {
         UserNotFoundException exception = assertThrows(UserNotFoundException.class, () -> patientService.create(command));
 
         // then
-        assertEquals("Nie znaleziono użytkownika: 5", exception.getMessage());
+        assertEquals("User not found: 5", exception.getMessage());
         verify(patientRepository, never()).save(any(Patient.class));
     }
 
@@ -194,7 +194,7 @@ class PatientServiceTest {
         UserAlreadyAssignedException exception = assertThrows(UserAlreadyAssignedException.class, () -> patientService.create(command));
 
         // then
-        assertEquals("Użytkownik 5 jest już przypisany do innego pacjenta", exception.getMessage());
+        assertEquals("User already assigned to another patient: 5", exception.getMessage());
         verify(patientRepository, never()).save(any(Patient.class));
     }
 
@@ -229,7 +229,7 @@ class PatientServiceTest {
         PatientNotFoundException exception = assertThrows(PatientNotFoundException.class, () -> patientService.update(1L, command));
 
         // then
-        assertEquals("Nie znaleziono pacjenta: 1", exception.getMessage());
+        assertEquals("Patient not found: 1", exception.getMessage());
         verify(patientRepository, never()).save(any(Patient.class));
     }
 
@@ -256,7 +256,7 @@ class PatientServiceTest {
         PatientNotFoundException exception = assertThrows(PatientNotFoundException.class, () -> patientService.delete(1L));
 
         // then
-        assertEquals("Nie znaleziono pacjenta: 1", exception.getMessage());
+        assertEquals("Patient not found: 1", exception.getMessage());
         verify(patientRepository, never()).delete(any(Patient.class));
     }
 
@@ -272,7 +272,7 @@ class PatientServiceTest {
         PatientAlreadyAssignedException exception = assertThrows(PatientAlreadyAssignedException.class, () -> patientService.delete(1L));
 
         // then
-        assertEquals("Pacjent 1 jest przypisany do lekarza", exception.getMessage());
+        assertEquals("Patient is assigned to doctor: 1", exception.getMessage());
         verify(patientRepository, never()).delete(any(Patient.class));
     }
 
@@ -286,11 +286,11 @@ class PatientServiceTest {
         PatientAlreadyAssignedException exception = assertThrows(PatientAlreadyAssignedException.class, () -> patientService.delete(1L));
 
         // then
-        assertEquals("Pacjent 1 ma wizyty", exception.getMessage());
+        assertEquals("Patient has visits: 1", exception.getMessage());
         verify(patientRepository, never()).delete(any(Patient.class));
     }
 
-    // Encje nie mają setId(), a from() zostawia id = null.
+    // Entities have no setId(), and from() leaves id = null.
     private static User user(Long id) {
         User user = User.from(new CreateUserCommand("user" + id + "@example.com", "haslo123"), "hash");
         ReflectionTestUtils.setField(user, "id", id);

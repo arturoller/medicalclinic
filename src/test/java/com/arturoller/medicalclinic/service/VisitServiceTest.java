@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class VisitServiceTest {
-    // "teraz" według zegara wstrzykniętego do serwisu
+    // "now" according to the clock injected into the service
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 24, 10, 0);
     private static final LocalDateTime START = LocalDateTime.of(2026, 11, 25, 8, 0);
     private static final LocalDateTime END = START.plusMinutes(15);
@@ -98,7 +98,7 @@ class VisitServiceTest {
         InvalidVisitTimeException exception = assertThrows(InvalidVisitTimeException.class, () -> visitService.create(command));
 
         // then
-        assertEquals("Początek terminu musi być przed jego końcem", exception.getMessage());
+        assertEquals("Visit start must be before end", exception.getMessage());
         verifyNoInteractions(doctorRepository, institutionRepository, visitRepository);
     }
 
@@ -113,7 +113,7 @@ class VisitServiceTest {
         InvalidVisitTimeException exception = assertThrows(InvalidVisitTimeException.class, () -> visitService.create(command));
 
         // then
-        assertEquals("Termin musi zaczynać się w przyszłości", exception.getMessage());
+        assertEquals("Visit must start in the future", exception.getMessage());
         verifyNoInteractions(doctorRepository, institutionRepository, visitRepository);
     }
 
@@ -127,7 +127,7 @@ class VisitServiceTest {
         InvalidVisitTimeException exception = assertThrows(InvalidVisitTimeException.class, () -> visitService.create(command));
 
         // then
-        assertEquals("Termin musi zaczynać się i kończyć o :00, :15, :30 lub :45", exception.getMessage());
+        assertEquals("Visit must start and end at :00, :15, :30 or :45", exception.getMessage());
         verifyNoInteractions(doctorRepository, institutionRepository, visitRepository);
     }
 
@@ -150,7 +150,7 @@ class VisitServiceTest {
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> visitService.create(command));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
         verify(visitRepository, never()).save(any(Visit.class));
     }
 
@@ -165,7 +165,7 @@ class VisitServiceTest {
         InstitutionNotFoundException exception = assertThrows(InstitutionNotFoundException.class, () -> visitService.create(command));
 
         // then
-        assertEquals("Nie znaleziono placówki: 2", exception.getMessage());
+        assertEquals("Institution not found: 2", exception.getMessage());
         verify(visitRepository, never()).save(any(Visit.class));
     }
 
@@ -180,7 +180,7 @@ class VisitServiceTest {
         InstitutionNotAssignedException exception = assertThrows(InstitutionNotAssignedException.class, () -> visitService.create(command));
 
         // then
-        assertEquals("Placówka 2 nie jest przypisana do lekarza 1", exception.getMessage());
+        assertEquals("Institution 2 is not assigned to doctor 1", exception.getMessage());
         verify(visitRepository, never()).save(any(Visit.class));
     }
 
@@ -199,8 +199,7 @@ class VisitServiceTest {
         VisitOverlapException exception = assertThrows(VisitOverlapException.class, () -> visitService.create(command));
 
         // then
-        // między datami jest półpauza (–), nie zwykły myślnik
-        assertEquals("Lekarz 1 ma już termin w przedziale 2026-11-25T08:00 – 2026-11-25T08:15", exception.getMessage());
+        assertEquals("Doctor 1 already has a visit between 2026-11-25T08:00 and 2026-11-25T08:15", exception.getMessage());
         verify(visitRepository, never()).save(any(Visit.class));
     }
 
@@ -235,7 +234,7 @@ class VisitServiceTest {
         VisitNotFoundException exception = assertThrows(VisitNotFoundException.class, () -> visitService.getById(10L));
 
         // then
-        assertEquals("Nie znaleziono terminu: 10", exception.getMessage());
+        assertEquals("Visit not found: 10", exception.getMessage());
     }
 
     // ---------- search ----------
@@ -326,7 +325,7 @@ class VisitServiceTest {
     @Test
     void search_SortByNotAllowedField_ThrowsInvalidSortFieldException() {
         // given
-        // doctorId jest w VisitDto, ale encja Visit ma tylko doctor.id – sortowanie po nim nie jest dozwolone
+        // doctorId is in VisitDto, but the Visit entity only has doctor.id – sorting by it is not allowed
         Pageable pageable = PageRequest.of(0, 10, Sort.by("doctorId"));
         SearchVisitCommand query = new SearchVisitCommand(null, null, null, null);
 
@@ -334,7 +333,7 @@ class VisitServiceTest {
         InvalidSortFieldException exception = assertThrows(InvalidSortFieldException.class, () -> visitService.search(query, pageable));
 
         // then
-        assertEquals("Niedozwolone pole sortowania: doctorId. Dozwolone pola: endTime, id, startTime", exception.getMessage());
+        assertEquals("Invalid sort field doctorId. Allowed fields are: endTime, id, startTime", exception.getMessage());
         verifyNoInteractions(visitRepository);
     }
 
@@ -362,7 +361,7 @@ class VisitServiceTest {
         VisitNotFoundException exception = assertThrows(VisitNotFoundException.class, () -> visitService.delete(10L));
 
         // then
-        assertEquals("Nie znaleziono terminu: 10", exception.getMessage());
+        assertEquals("Visit not found: 10", exception.getMessage());
         verify(visitRepository, never()).delete(any(Visit.class));
     }
 
@@ -377,7 +376,7 @@ class VisitServiceTest {
         PatientAlreadyAssignedException exception = assertThrows(PatientAlreadyAssignedException.class, () -> visitService.delete(10L));
 
         // then
-        assertEquals("Termin 10 jest zarezerwowany przez pacjenta 3", exception.getMessage());
+        assertEquals("Patient is assigned to visit: 3", exception.getMessage());
         verify(visitRepository, never()).delete(any(Visit.class));
     }
 
@@ -413,7 +412,7 @@ class VisitServiceTest {
         VisitNotFoundException exception = assertThrows(VisitNotFoundException.class, () -> visitService.bookPatient(10L, patientId));
 
         // then
-        assertEquals("Nie znaleziono terminu: 10", exception.getMessage());
+        assertEquals("Visit not found: 10", exception.getMessage());
         verifyNoInteractions(patientRepository);
     }
 
@@ -429,7 +428,7 @@ class VisitServiceTest {
         PatientNotFoundException exception = assertThrows(PatientNotFoundException.class, () -> visitService.bookPatient(10L, patientId));
 
         // then
-        assertEquals("Nie znaleziono pacjenta: 3", exception.getMessage());
+        assertEquals("Patient not found: 3", exception.getMessage());
         assertTrue(visit.isAvailable());
     }
 
@@ -446,7 +445,7 @@ class VisitServiceTest {
         VisitAlreadyBookedException exception = assertThrows(VisitAlreadyBookedException.class, () -> visitService.bookPatient(10L, patientId));
 
         // then
-        assertEquals("Termin 10 jest już zarezerwowany", exception.getMessage());
+        assertEquals("Visit 10 is already booked", exception.getMessage());
         assertEquals(4L, visit.getPatient().getId());
         verify(visitRepository, never()).save(any(Visit.class));
     }
@@ -464,7 +463,7 @@ class VisitServiceTest {
         VisitAlreadyStartedException exception = assertThrows(VisitAlreadyStartedException.class, () -> visitService.bookPatient(10L, patientId));
 
         // then
-        assertEquals("Termin 10 już się rozpoczął", exception.getMessage());
+        assertEquals("Visit 10 has already started", exception.getMessage());
         assertTrue(visit.isAvailable());
         verify(visitRepository, never()).save(any(Visit.class));
     }
@@ -482,7 +481,7 @@ class VisitServiceTest {
         VisitOverlapException exception = assertThrows(VisitOverlapException.class, () -> visitService.bookPatient(10L, patientId));
 
         // then
-        assertEquals("Pacjent 3 ma w tym czasie inną wizytę", exception.getMessage());
+        assertEquals("Patient 3 has another visit at this time", exception.getMessage());
         assertTrue(visit.isAvailable());
         verify(visitRepository, never()).save(any(Visit.class));
     }
@@ -517,7 +516,7 @@ class VisitServiceTest {
         VisitNotFoundException exception = assertThrows(VisitNotFoundException.class, () -> visitService.cancelPatient(10L, patientId));
 
         // then
-        assertEquals("Nie znaleziono terminu: 10", exception.getMessage());
+        assertEquals("Visit not found: 10", exception.getMessage());
     }
 
     @Test
@@ -532,7 +531,7 @@ class VisitServiceTest {
                 () -> visitService.cancelPatient(10L, patientId));
 
         // then
-        assertEquals("Termin 10 nie jest zarezerwowany przez pacjenta 3", exception.getMessage());
+        assertEquals("Visit 10 is not booked by patient 3", exception.getMessage());
     }
 
     @Test
@@ -548,7 +547,7 @@ class VisitServiceTest {
                 () -> visitService.cancelPatient(10L, patientId));
 
         // then
-        assertEquals("Termin 10 nie jest zarezerwowany przez pacjenta 3", exception.getMessage());
+        assertEquals("Visit 10 is not booked by patient 3", exception.getMessage());
         assertEquals(4L, visit.getPatient().getId());
         verify(visitRepository, never()).save(any(Visit.class));
     }
@@ -568,12 +567,12 @@ class VisitServiceTest {
                 () -> visitService.cancelPatient(10L, patientId));
 
         // then
-        assertEquals("Termin 10 już się rozpoczął", exception.getMessage());
+        assertEquals("Visit 10 has already started", exception.getMessage());
         assertSame(patient, visit.getPatient());
         verify(visitRepository, never()).save(any(Visit.class));
     }
 
-    // Encje nie mają setId(), a from() zostawia id = null.
+    // Entities have no setId(), and from() leaves id = null.
     private static Doctor doctor(Long id) {
         Doctor doctor = Doctor.from(new CreateDoctorCommand(null, "Ewa", "Zielińska", "600100200"));
         ReflectionTestUtils.setField(doctor, "id", id);

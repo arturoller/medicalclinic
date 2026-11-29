@@ -1,8 +1,5 @@
 package com.arturoller.medicalclinic.controller;
 
-import com.arturoller.medicalclinic.controller.doc.ApiBadRequest;
-import com.arturoller.medicalclinic.controller.doc.ApiConflict;
-import com.arturoller.medicalclinic.controller.doc.ApiNotFound;
 import com.arturoller.medicalclinic.dto.CreatePatientCommand;
 import com.arturoller.medicalclinic.dto.PageDto;
 import com.arturoller.medicalclinic.dto.PatientDto;
@@ -19,56 +16,47 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "Pacjenci", description = "Zarządzanie pacjentami")
+@Tag(name = "Patients", description = "Managing patients")
 @RestController
 @RequestMapping("/patients")
 @RequiredArgsConstructor
 public class PatientController {
     private final PatientService patientService;
 
-    @Operation(summary = "Lista pacjentów",
-            description = "Zwraca pacjentów zapisanych w systemie. Sortowanie: `id`, `firstName`, `lastName`, `birthday`.")
-    @ApiBadRequest("Niedozwolone pole sortowania")
+    @Operation(summary = "List patients",
+            description = "Returns patients stored in the system. Sort fields: `id`, `firstName`, `lastName`, `birthday`.")
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     public PageDto<PatientDto> list(@ParameterObject @PageableDefault Pageable pageable) {
         return patientService.list(pageable);
     }
 
-    @Operation(summary = "Pobierz pacjenta po ID")
-    @ApiNotFound("Pacjent nie istnieje")
+    @Operation(summary = "Get patient by ID")
     @GetMapping("/{patientId}")
     @ResponseStatus(HttpStatus.OK)
-    public PatientDto getById(@Parameter(description = "ID pacjenta", example = "1") @PathVariable Long patientId) {
+    public PatientDto getById(@Parameter(description = "Patient ID", example = "1") @PathVariable Long patientId) {
         return patientService.getById(patientId);
     }
 
-    @Operation(summary = "Zaktualizuj dane pacjenta",
-            description = "Nadpisuje imię, nazwisko, numer telefonu i datę urodzenia. Wszystkie pola są wymagane.")
-    @ApiBadRequest("Brak wymaganego pola albo niepoprawny format daty")
-    @ApiNotFound("Pacjent nie istnieje")
+    @Operation(summary = "Update patient",
+            description = "Overwrites first name, last name, phone number and date of birth. All fields are required.")
     @PutMapping("/{patientId}")
     @ResponseStatus(HttpStatus.OK)
-    public PatientDto update(@Parameter(description = "ID pacjenta", example = "1") @PathVariable Long patientId,
+    public PatientDto update(@Parameter(description = "Patient ID", example = "1") @PathVariable Long patientId,
                              @Valid @RequestBody UpdatePatientCommand command) {
         return patientService.update(patientId, command);
     }
 
-    @Operation(summary = "Usuń pacjenta",
-            description = "Pacjenta można usunąć tylko wtedy, gdy nie jest przypisany do lekarza i nie ma wizyt.")
-    @ApiNotFound("Pacjent nie istnieje")
-    @ApiConflict("Pacjent jest przypisany do lekarza albo ma wizyty")
+    @Operation(summary = "Delete patient",
+            description = "A patient can be deleted only when they are not assigned to a doctor and have no visits.")
     @DeleteMapping("/{patientId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@Parameter(description = "ID pacjenta", example = "1") @PathVariable Long patientId) {
+    public void delete(@Parameter(description = "Patient ID", example = "1") @PathVariable Long patientId) {
         patientService.delete(patientId);
     }
 
-    @Operation(summary = "Utwórz pacjenta",
-            description = "Tworzy pacjenta dla istniejącego użytkownika (`userId`). Jeden użytkownik może mieć tylko jednego pacjenta.")
-    @ApiBadRequest("Brak wymaganego pola, userId ≤ 0 albo niepoprawny format daty")
-    @ApiNotFound("Użytkownik nie istnieje")
-    @ApiConflict("Użytkownik ma już pacjenta")
+    @Operation(summary = "Create patient",
+            description = "Creates a patient for an existing user (`userId`). A user can have only one patient.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PatientDto create(@Valid @RequestBody CreatePatientCommand command) {

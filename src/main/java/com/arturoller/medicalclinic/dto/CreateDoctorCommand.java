@@ -5,9 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
-@Schema(description = "Nowy lekarz powiązany z istniejącym użytkownikiem")
+@Schema(description = "New doctor linked to an existing user")
 public record CreateDoctorCommand(
-        @Schema(description = "ID istniejącego użytkownika", example = "2")
+        @Schema(description = "ID of an existing user", example = "2")
         @NotNull @Positive Long userId,
         @Schema(example = "Anna")
         @NotBlank String firstName,

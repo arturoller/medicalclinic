@@ -80,8 +80,8 @@ class InstitutionServiceTest {
                 () -> institutionService.list(pageable));
 
         // then
-        // kolejność dozwolonych pól pochodzi z Set.of(), więc sprawdzamy tylko początek komunikatu
-        assertTrue(exception.getMessage().startsWith("Niedozwolone pole sortowania: postCode. Dozwolone pola: "),
+        // the order of allowed fields comes from Set.of(), so only the start of the message is checked
+        assertTrue(exception.getMessage().startsWith("Invalid sort field postCode. Allowed fields are: "),
                 exception.getMessage());
         verify(institutionRepository, never()).findAll(any(Pageable.class));
     }
@@ -134,7 +134,7 @@ class InstitutionServiceTest {
         InstitutionNotFoundException exception = assertThrows(InstitutionNotFoundException.class, () -> institutionService.getById(1L));
 
         // then
-        assertEquals("Nie znaleziono placówki: 1", exception.getMessage());
+        assertEquals("Institution not found: 1", exception.getMessage());
     }
 
     @Test
@@ -169,7 +169,7 @@ class InstitutionServiceTest {
                 () -> institutionService.save(command));
 
         // then
-        assertEquals("Placówka o nazwie Szpital Miejski już istnieje", exception.getMessage());
+        assertEquals("Institution with this name already exists", exception.getMessage());
         verify(institutionRepository, never()).save(any(Institution.class));
     }
 
@@ -215,7 +215,7 @@ class InstitutionServiceTest {
         Institution institution = institution(1L, "Przychodnia Zdrowie");
         UpdateInstitutionCommand command = new UpdateInstitutionCommand("PRZYCHODNIA ZDROWIE", "Warszawa", "00-950", "Marszałkowska", "10");
         when(institutionRepository.findById(1L)).thenReturn(Optional.of(institution));
-        when(institutionRepository.existsByNameIgnoreCase("PRZYCHODNIA ZDROWIE")).thenReturn(true); // znajduje samą siebie
+        when(institutionRepository.existsByNameIgnoreCase("PRZYCHODNIA ZDROWIE")).thenReturn(true); // finds itself
         when(institutionRepository.save(institution)).thenReturn(institution);
 
         // when
@@ -239,7 +239,7 @@ class InstitutionServiceTest {
                 () -> institutionService.update(1L, command));
 
         // then
-        assertEquals("Placówka o nazwie Centrum Medyczne Vita już istnieje", exception.getMessage());
+        assertEquals("Institution with this name already exists", exception.getMessage());
         assertEquals("Przychodnia Zdrowie", institution.getName());
         verify(institutionRepository, never()).save(any(Institution.class));
     }
@@ -255,7 +255,7 @@ class InstitutionServiceTest {
                 () -> institutionService.update(1L, command));
 
         // then
-        assertEquals("Nie znaleziono placówki: 1", exception.getMessage());
+        assertEquals("Institution not found: 1", exception.getMessage());
         verify(institutionRepository, never()).save(any(Institution.class));
     }
 
@@ -282,7 +282,7 @@ class InstitutionServiceTest {
         InstitutionNotFoundException exception = assertThrows(InstitutionNotFoundException.class, () -> institutionService.delete(1L));
 
         // then
-        assertEquals("Nie znaleziono placówki: 1", exception.getMessage());
+        assertEquals("Institution not found: 1", exception.getMessage());
         verify(institutionRepository, never()).delete(any(Institution.class));
     }
 
@@ -299,7 +299,7 @@ class InstitutionServiceTest {
                 () -> institutionService.delete(1L));
 
         // then
-        assertEquals("Placówka 1 ma przypisanych lekarzy", exception.getMessage());
+        assertEquals("Institution is assigned to doctor: 1", exception.getMessage());
         verify(institutionRepository, never()).delete(any(Institution.class));
     }
 
@@ -314,11 +314,11 @@ class InstitutionServiceTest {
                 () -> institutionService.delete(1L));
 
         // then
-        assertEquals("Placówka 1 ma wizyty", exception.getMessage());
+        assertEquals("Institution has visits: 1", exception.getMessage());
         verify(institutionRepository, never()).delete(any(Institution.class));
     }
 
-    // Encje nie mają setId(), a from() zostawia id = null.
+    // Entities have no setId(), and from() leaves id = null.
     private static Institution institution(Long id, String name) {
         Institution institution = Institution.from(new CreateInstitutionCommand(name, "Warszawa", "00-950", "Marszałkowska", "10"));
         ReflectionTestUtils.setField(institution, "id", id);

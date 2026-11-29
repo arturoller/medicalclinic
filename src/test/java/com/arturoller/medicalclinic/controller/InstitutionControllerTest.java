@@ -21,6 +21,8 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -81,12 +83,12 @@ class InstitutionControllerTest {
     void list_InvalidSortField_Returns400() throws Exception {
         // given
         when(institutionService.list(PageRequest.of(0, 10, Sort.by("xyz"))))
-                .thenThrow(new InvalidSortFieldException("Niedozwolone pole sortowania: xyz. Dozwolone pola: city, id, name"));
+                .thenThrow(new InvalidSortFieldException("Invalid sort field xyz. Allowed fields are: city, id, name"));
 
         // when + then
         mockMvc.perform(get("/institutions").param("sort", "xyz"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Niedozwolone pole sortowania: xyz. Dozwolone pola: city, id, name"))
+                .andExpect(jsonPath("$.message").value("Invalid sort field xyz. Allowed fields are: city, id, name"))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
     }
 
@@ -109,12 +111,12 @@ class InstitutionControllerTest {
     void getById_InstitutionNotFound_Returns404() throws Exception {
         // given
         when(institutionService.getById(1L))
-                .thenThrow(new InstitutionNotFoundException("Nie znaleziono placówki: 1"));
+                .thenThrow(new InstitutionNotFoundException("Institution not found: 1"));
 
         // when + then
         mockMvc.perform(get("/institutions/{institutionId}", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono placówki: 1"))
+                .andExpect(jsonPath("$.message").value("Institution not found: 1"))
                 .andExpect(jsonPath("$.status").value("NOT_FOUND"));
     }
 
@@ -139,14 +141,14 @@ class InstitutionControllerTest {
         // given
         UpdateInstitutionCommand command = new UpdateInstitutionCommand("Przychodnia Zdrowie Plus", "Warszawa", "00-950", "Marszałkowska", "12");
         when(institutionService.update(1L, command))
-                .thenThrow(new InstitutionNotFoundException("Nie znaleziono placówki: 1"));
+                .thenThrow(new InstitutionNotFoundException("Institution not found: 1"));
 
         // when + then
         mockMvc.perform(put("/institutions/{institutionId}", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono placówki: 1"));
+                .andExpect(jsonPath("$.message").value("Institution not found: 1"));
     }
 
     @Test
@@ -154,14 +156,14 @@ class InstitutionControllerTest {
         // given
         UpdateInstitutionCommand command = new UpdateInstitutionCommand("Centrum Medyczne Vita", "Warszawa", "00-950", "Marszałkowska", "10");
         when(institutionService.update(1L, command))
-                .thenThrow(new InstitutionNameAlreadyTakenException("Placówka o nazwie Centrum Medyczne Vita już istnieje"));
+                .thenThrow(new InstitutionNameAlreadyTakenException("Institution with this name already exists"));
 
         // when + then
         mockMvc.perform(put("/institutions/{institutionId}", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Placówka o nazwie Centrum Medyczne Vita już istnieje"));
+                .andExpect(jsonPath("$.message").value("Institution with this name already exists"));
     }
 
     @Test
@@ -176,25 +178,25 @@ class InstitutionControllerTest {
     @Test
     void delete_InstitutionNotFound_Returns404() throws Exception {
         // given
-        doThrow(new InstitutionNotFoundException("Nie znaleziono placówki: 1"))
+        doThrow(new InstitutionNotFoundException("Institution not found: 1"))
                 .when(institutionService).delete(1L);
 
         // when + then
         mockMvc.perform(delete("/institutions/{institutionId}", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono placówki: 1"));
+                .andExpect(jsonPath("$.message").value("Institution not found: 1"));
     }
 
     @Test
     void delete_InstitutionHasDoctors_Returns409() throws Exception {
         // given
-        doThrow(new InstitutionAlreadyAssignedException("Placówka 1 ma przypisanych lekarzy"))
+        doThrow(new InstitutionAlreadyAssignedException("Institution is assigned to doctor: 1"))
                 .when(institutionService).delete(1L);
 
         // when + then
         mockMvc.perform(delete("/institutions/{institutionId}", 1L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Placówka 1 ma przypisanych lekarzy"));
+                .andExpect(jsonPath("$.message").value("Institution is assigned to doctor: 1"));
     }
 
     @Test
@@ -223,7 +225,7 @@ class InstitutionControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("name: nie może być puste"));
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'name'"), containsString("default message [must not be blank]"))));
 
         verifyNoInteractions(institutionService);
     }
@@ -233,13 +235,13 @@ class InstitutionControllerTest {
         // given
         CreateInstitutionCommand command = new CreateInstitutionCommand("Szpital Miejski", "Gdańsk", "80-210", "Grunwaldzka", "100");
         when(institutionService.save(command))
-                .thenThrow(new InstitutionNameAlreadyTakenException("Placówka o nazwie Szpital Miejski już istnieje"));
+                .thenThrow(new InstitutionNameAlreadyTakenException("Institution with this name already exists"));
 
         // when + then
         mockMvc.perform(post("/institutions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Placówka o nazwie Szpital Miejski już istnieje"));
+                .andExpect(jsonPath("$.message").value("Institution with this name already exists"));
     }
 }

@@ -83,7 +83,7 @@ class DoctorServiceTest {
         InvalidSortFieldException exception = assertThrows(InvalidSortFieldException.class, () -> doctorService.list(pageable));
 
         // then
-        assertEquals("Niedozwolone pole sortowania: user.passwordHash. Dozwolone pola: firstName, id, lastName", exception.getMessage());
+        assertEquals("Invalid sort field user.passwordHash. Allowed fields are: firstName, id, lastName", exception.getMessage());
         verifyNoInteractions(doctorRepository);
     }
 
@@ -114,7 +114,7 @@ class DoctorServiceTest {
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> doctorService.getById(1L));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
     }
 
     // ---------- save ----------
@@ -153,7 +153,7 @@ class DoctorServiceTest {
         UserNotFoundException exception = assertThrows(UserNotFoundException.class, () -> doctorService.save(command));
 
         // then
-        assertEquals("Nie znaleziono użytkownika: 5", exception.getMessage());
+        assertEquals("User not found: 5", exception.getMessage());
         verify(doctorRepository, never()).save(any(Doctor.class));
     }
 
@@ -168,7 +168,7 @@ class DoctorServiceTest {
         UserAlreadyAssignedException exception = assertThrows(UserAlreadyAssignedException.class, () -> doctorService.save(command));
 
         // then
-        assertEquals("Użytkownik 5 jest już przypisany do innego lekarza", exception.getMessage());
+        assertEquals("User already assigned to another doctor: 5", exception.getMessage());
         verify(doctorRepository, never()).save(any(Doctor.class));
     }
 
@@ -204,7 +204,7 @@ class DoctorServiceTest {
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> doctorService.update(1L, command));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
         verify(doctorRepository, never()).save(any(Doctor.class));
     }
 
@@ -233,7 +233,7 @@ class DoctorServiceTest {
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> doctorService.delete(1L));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
         verify(doctorRepository, never()).delete(any(Doctor.class));
     }
 
@@ -248,7 +248,7 @@ class DoctorServiceTest {
         DoctorAlreadyAssignedException exception = assertThrows(DoctorAlreadyAssignedException.class, () -> doctorService.delete(1L));
 
         // then
-        assertEquals("Lekarz 1 ma przypisanych pacjentów", exception.getMessage());
+        assertEquals("Doctor is assigned to patient: 1", exception.getMessage());
         verify(doctorRepository, never()).delete(any(Doctor.class));
     }
 
@@ -263,7 +263,7 @@ class DoctorServiceTest {
         DoctorAlreadyAssignedException exception = assertThrows(DoctorAlreadyAssignedException.class, () -> doctorService.delete(1L));
 
         // then
-        assertEquals("Lekarz 1 jest przypisany do placówek", exception.getMessage());
+        assertEquals("Doctor is assigned to institution: 1", exception.getMessage());
         verify(doctorRepository, never()).delete(any(Doctor.class));
     }
 
@@ -277,7 +277,7 @@ class DoctorServiceTest {
         DoctorAlreadyAssignedException exception = assertThrows(DoctorAlreadyAssignedException.class, () -> doctorService.delete(1L));
 
         // then
-        assertEquals("Lekarz 1 ma wizyty", exception.getMessage());
+        assertEquals("Doctor has visits: 1", exception.getMessage());
         verify(doctorRepository, never()).delete(any(Doctor.class));
     }
 
@@ -311,7 +311,7 @@ class DoctorServiceTest {
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> doctorService.assignPatient(1L, 2L));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
         verifyNoInteractions(patientRepository);
     }
 
@@ -326,7 +326,7 @@ class DoctorServiceTest {
         PatientNotFoundException exception = assertThrows(PatientNotFoundException.class, () -> doctorService.assignPatient(1L, 2L));
 
         // then
-        assertEquals("Nie znaleziono pacjenta: 2", exception.getMessage());
+        assertEquals("Patient not found: 2", exception.getMessage());
         assertTrue(doctor.getPatients().isEmpty());
     }
 
@@ -344,7 +344,7 @@ class DoctorServiceTest {
                 () -> doctorService.assignPatient(1L, 2L));
 
         // then
-        assertEquals("Pacjent 2 jest już przypisany do lekarza 1", exception.getMessage());
+        assertEquals("Patient 2 is already assigned to doctor 1", exception.getMessage());
         assertEquals(1, doctor.getPatients().size());
         verify(doctorRepository, never()).save(any(Doctor.class));
     }
@@ -378,7 +378,7 @@ class DoctorServiceTest {
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> doctorService.unassignPatient(1L, 2L));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
         verifyNoInteractions(patientRepository);
     }
 
@@ -392,7 +392,7 @@ class DoctorServiceTest {
         PatientNotFoundException exception = assertThrows(PatientNotFoundException.class, () -> doctorService.unassignPatient(1L, 2L));
 
         // then
-        assertEquals("Nie znaleziono pacjenta: 2", exception.getMessage());
+        assertEquals("Patient not found: 2", exception.getMessage());
     }
 
     @Test
@@ -406,7 +406,7 @@ class DoctorServiceTest {
                 () -> doctorService.unassignPatient(1L, 2L));
 
         // then
-        assertEquals("Pacjent 2 nie jest przypisany do lekarza 1", exception.getMessage());
+        assertEquals("Patient 2 is not assigned to doctor 1", exception.getMessage());
         verify(doctorRepository, never()).save(any(Doctor.class));
     }
 
@@ -446,7 +446,7 @@ class DoctorServiceTest {
                 () -> doctorService.getPatients(1L, PageRequest.of(0, 10)));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
         verifyNoInteractions(patientRepository);
     }
 
@@ -461,7 +461,7 @@ class DoctorServiceTest {
                 () -> doctorService.getPatients(1L, pageable));
 
         // then
-        assertEquals("Niedozwolone pole sortowania: user.passwordHash. Dozwolone pola: birthday, firstName, id, lastName",
+        assertEquals("Invalid sort field user.passwordHash. Allowed fields are: birthday, firstName, id, lastName",
                 exception.getMessage());
         verifyNoInteractions(patientRepository);
     }
@@ -496,7 +496,7 @@ class DoctorServiceTest {
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> doctorService.assignInstitution(1L, 3L));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
         verifyNoInteractions(institutionRepository);
     }
 
@@ -512,7 +512,7 @@ class DoctorServiceTest {
                 () -> doctorService.assignInstitution(1L, 3L));
 
         // then
-        assertEquals("Nie znaleziono placówki: 3", exception.getMessage());
+        assertEquals("Institution not found: 3", exception.getMessage());
         assertTrue(doctor.getInstitutions().isEmpty());
     }
 
@@ -530,7 +530,7 @@ class DoctorServiceTest {
                 () -> doctorService.assignInstitution(1L, 3L));
 
         // then
-        assertEquals("Placówka 3 jest już przypisana do lekarza 1", exception.getMessage());
+        assertEquals("Institution 3 is already assigned to doctor 1", exception.getMessage());
         assertEquals(1, doctor.getInstitutions().size());
         verify(doctorRepository, never()).save(any(Doctor.class));
     }
@@ -564,7 +564,7 @@ class DoctorServiceTest {
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> doctorService.unassignInstitution(1L, 3L));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
         verifyNoInteractions(institutionRepository);
     }
 
@@ -579,7 +579,7 @@ class DoctorServiceTest {
                 () -> doctorService.unassignInstitution(1L, 3L));
 
         // then
-        assertEquals("Nie znaleziono placówki: 3", exception.getMessage());
+        assertEquals("Institution not found: 3", exception.getMessage());
     }
 
     @Test
@@ -593,7 +593,7 @@ class DoctorServiceTest {
                 () -> doctorService.unassignInstitution(1L, 3L));
 
         // then
-        assertEquals("Placówka 3 nie jest przypisana do lekarza 1", exception.getMessage());
+        assertEquals("Institution 3 is not assigned to doctor 1", exception.getMessage());
         verify(doctorRepository, never()).save(any(Doctor.class));
     }
 
@@ -633,7 +633,7 @@ class DoctorServiceTest {
                 () -> doctorService.getInstitutions(1L, PageRequest.of(0, 10)));
 
         // then
-        assertEquals("Nie znaleziono lekarza: 1", exception.getMessage());
+        assertEquals("Doctor not found: 1", exception.getMessage());
         verifyNoInteractions(institutionRepository);
     }
 
@@ -648,12 +648,12 @@ class DoctorServiceTest {
                 () -> doctorService.getInstitutions(1L, pageable));
 
         // then
-        assertEquals("Niedozwolone pole sortowania: doctors.user.passwordHash. Dozwolone pola: city, id, name",
+        assertEquals("Invalid sort field doctors.user.passwordHash. Allowed fields are: city, id, name",
                 exception.getMessage());
         verifyNoInteractions(institutionRepository);
     }
 
-    // Encje nie mają setId(), a from() zostawia id = null.
+    // Entities have no setId(), and from() leaves id = null.
     private static User user(Long id) {
         User user = User.from(new CreateUserCommand("user" + id + "@example.com", "haslo123"), "hash");
         ReflectionTestUtils.setField(user, "id", id);

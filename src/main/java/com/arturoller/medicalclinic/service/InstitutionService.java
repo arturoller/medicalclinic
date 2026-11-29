@@ -46,7 +46,7 @@ public class InstitutionService {
     @Transactional
     public InstitutionDto save(CreateInstitutionCommand command) {
         if (institutionRepository.existsByNameIgnoreCase(command.name())) {
-            throw new InstitutionNameAlreadyTakenException("Placówka o nazwie " + command.name() + " już istnieje");
+            throw new InstitutionNameAlreadyTakenException("Institution with this name already exists");
         }
         Institution institution = institutionMapper.toModel(command);
         return institutionMapper.toDto(institutionRepository.save(institution));
@@ -56,7 +56,7 @@ public class InstitutionService {
     public InstitutionDto update(Long institutionId, UpdateInstitutionCommand command) {
         Institution institution = findInstitutionById(institutionId);
         if (!institution.getName().equalsIgnoreCase(command.name()) && institutionRepository.existsByNameIgnoreCase(command.name())) {
-            throw new InstitutionNameAlreadyTakenException("Placówka o nazwie " + command.name() + " już istnieje");
+            throw new InstitutionNameAlreadyTakenException("Institution with this name already exists");
         }
         institution.update(command);
         return institutionMapper.toDto(institutionRepository.save(institution));
@@ -66,16 +66,16 @@ public class InstitutionService {
     public void delete(Long institutionId) {
         Institution institution = findInstitutionById(institutionId);
         if (!institution.getDoctors().isEmpty()) {
-            throw new InstitutionAlreadyAssignedException("Placówka " + institutionId + " ma przypisanych lekarzy");
+            throw new InstitutionAlreadyAssignedException("Institution is assigned to doctor: " + institutionId);
         }
         if (visitRepository.existsByInstitutionId(institutionId)) {
-            throw new InstitutionAlreadyAssignedException("Placówka " + institutionId + " ma wizyty");
+            throw new InstitutionAlreadyAssignedException("Institution has visits: " + institutionId);
         }
         institutionRepository.delete(institution);
     }
 
     private Institution findInstitutionById(Long institutionId) {
         return institutionRepository.findById(institutionId)
-                .orElseThrow(() -> new InstitutionNotFoundException("Nie znaleziono placówki: " + institutionId));
+                .orElseThrow(() -> new InstitutionNotFoundException("Institution not found: " + institutionId));
     }
 }

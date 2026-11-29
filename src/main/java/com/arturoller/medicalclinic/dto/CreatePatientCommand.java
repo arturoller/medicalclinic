@@ -7,9 +7,9 @@ import jakarta.validation.constraints.Positive;
 
 import java.time.LocalDate;
 
-@Schema(description = "Nowy pacjent powiązany z istniejącym użytkownikiem")
+@Schema(description = "New patient linked to an existing user")
 public record CreatePatientCommand(
-        @Schema(description = "ID istniejącego użytkownika", example = "1")
+        @Schema(description = "ID of an existing user", example = "1")
         @NotNull @Positive Long userId,
         @Schema(example = "Jan")
         @NotBlank String firstName,
@@ -17,7 +17,7 @@ public record CreatePatientCommand(
         @NotBlank String lastName,
         @Schema(example = "+48 600 200 300")
         @NotBlank String phoneNumber,
-        @Schema(description = "Data urodzenia", example = "1990-05-17")
+        @Schema(description = "Date of birth", example = "1990-05-17")
         @NotNull LocalDate birthday
 ) {
 }

@@ -63,12 +63,12 @@ public class VisitService {
         Doctor doctor = findDoctorById(command.doctorId());
         Institution institution = findInstitutionById(command.institutionId());
         if (!doctor.hasInstitution(institution)) {
-            throw new InstitutionNotAssignedException("Placówka " + institution.getId()
-                    + " nie jest przypisana do lekarza " + doctor.getId());
+            throw new InstitutionNotAssignedException("Institution " + institution.getId()
+                    + " is not assigned to doctor " + doctor.getId());
         }
         if (visitRepository.doctorHasOverlappingVisit(command.doctorId(), command.startTime(), command.endTime())) {
-            throw new VisitOverlapException("Lekarz " + doctor.getId() + " ma już termin w przedziale "
-                    + command.startTime() + " – " + command.endTime());
+            throw new VisitOverlapException("Doctor " + doctor.getId() + " already has a visit between "
+                    + command.startTime() + " and " + command.endTime());
         }
         Visit visit = Visit.create(doctor, institution, command.startTime(), command.endTime());
         return visitMapper.toDto(visitRepository.save(visit));
@@ -78,7 +78,7 @@ public class VisitService {
     public void delete(Long visitId) {
         Visit visit = findVisitById(visitId);
         if (visit.getPatient() != null) {
-            throw new PatientAlreadyAssignedException("Termin " + visitId + " jest zarezerwowany przez pacjenta " + visit.getPatient().getId());
+            throw new PatientAlreadyAssignedException("Patient is assigned to visit: " + visit.getPatient().getId());
         }
         visitRepository.delete(visit);
     }
@@ -88,13 +88,13 @@ public class VisitService {
         Visit visit = findVisitById(visitId);
         Patient patient = findPatientById(patientId);
         if (!visit.isAvailable()) {
-            throw new VisitAlreadyBookedException("Termin " + visitId + " jest już zarezerwowany");
+            throw new VisitAlreadyBookedException("Visit " + visitId + " is already booked");
         }
         if (!visit.getStartTime().isAfter(LocalDateTime.now(clock))) {
-            throw new VisitAlreadyStartedException("Termin " + visitId + " już się rozpoczął");
+            throw new VisitAlreadyStartedException("Visit " + visitId + " has already started");
         }
         if (visitRepository.patientHasOverlappingVisit(patient.getId(), visit.getStartTime(), visit.getEndTime())) {
-            throw new VisitOverlapException("Pacjent " + patient.getId() + " ma w tym czasie inną wizytę");
+            throw new VisitOverlapException("Patient " + patient.getId() + " has another visit at this time");
         }
         visit.book(patient);
         visitRepository.save(visit);
@@ -104,10 +104,10 @@ public class VisitService {
     public void cancelPatient(Long visitId, Long patientId) {
         Visit visit = findVisitById(visitId);
         if (visit.isAvailable() || !visit.getPatient().getId().equals(patientId)) {
-            throw new VisitNotBookedByPatientException("Termin " + visitId + " nie jest zarezerwowany przez pacjenta " + patientId);
+            throw new VisitNotBookedByPatientException("Visit " + visitId + " is not booked by patient " + patientId);
         }
         if (!visit.getStartTime().isAfter(LocalDateTime.now(clock))) {
-            throw new VisitAlreadyStartedException("Termin " + visitId + " już się rozpoczął");
+            throw new VisitAlreadyStartedException("Visit " + visitId + " has already started");
         }
         visit.cancel();
         visitRepository.save(visit);
@@ -115,13 +115,13 @@ public class VisitService {
 
     private void validateTimes(LocalDateTime startTime, LocalDateTime endTime) {
         if (!startTime.isBefore(endTime)) {
-            throw new InvalidVisitTimeException("Początek terminu musi być przed jego końcem");
+            throw new InvalidVisitTimeException("Visit start must be before end");
         }
         if (!startTime.isAfter(LocalDateTime.now(clock))) {
-            throw new InvalidVisitTimeException("Termin musi zaczynać się w przyszłości");
+            throw new InvalidVisitTimeException("Visit must start in the future");
         }
         if (!isFullQuarter(startTime) || !isFullQuarter(endTime)) {
-            throw new InvalidVisitTimeException("Termin musi zaczynać się i kończyć o :00, :15, :30 lub :45");
+            throw new InvalidVisitTimeException("Visit must start and end at :00, :15, :30 or :45");
         }
     }
 
@@ -133,21 +133,21 @@ public class VisitService {
 
     private Patient findPatientById(Long patientId) {
         return patientRepository.findById(patientId)
-                .orElseThrow(() -> new PatientNotFoundException("Nie znaleziono pacjenta: " + patientId));
+                .orElseThrow(() -> new PatientNotFoundException("Patient not found: " + patientId));
     }
 
     private Visit findVisitById(Long visitId) {
         return visitRepository.findById(visitId)
-                .orElseThrow(() -> new VisitNotFoundException("Nie znaleziono terminu: " + visitId));
+                .orElseThrow(() -> new VisitNotFoundException("Visit not found: " + visitId));
     }
 
     private Doctor findDoctorById(Long doctorId) {
         return doctorRepository.findById(doctorId)
-                .orElseThrow(() -> new DoctorNotFoundException("Nie znaleziono lekarza: " + doctorId));
+                .orElseThrow(() -> new DoctorNotFoundException("Doctor not found: " + doctorId));
     }
 
     private Institution findInstitutionById(Long institutionId) {
         return institutionRepository.findById(institutionId)
-                .orElseThrow(() -> new InstitutionNotFoundException("Nie znaleziono placówki: " + institutionId));
+                .orElseThrow(() -> new InstitutionNotFoundException("Institution not found: " + institutionId));
     }
 }

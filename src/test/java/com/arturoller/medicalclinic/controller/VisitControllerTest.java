@@ -19,6 +19,8 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -116,12 +118,12 @@ class VisitControllerTest {
     void search_InvalidSortField_Returns400() throws Exception {
         // given
         when(visitService.search(new SearchVisitCommand(null, null, null, null), PageRequest.of(0, 10, Sort.by("xyz"))))
-                .thenThrow(new InvalidSortFieldException("Niedozwolone pole sortowania: xyz. Dozwolone pola: endTime, id, startTime"));
+                .thenThrow(new InvalidSortFieldException("Invalid sort field xyz. Allowed fields are: endTime, id, startTime"));
 
         // when + then
         mockMvc.perform(get("/visits").param("sort", "xyz"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Niedozwolone pole sortowania: xyz. Dozwolone pola: endTime, id, startTime"))
+                .andExpect(jsonPath("$.message").value("Invalid sort field xyz. Allowed fields are: endTime, id, startTime"))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
     }
 
@@ -130,7 +132,7 @@ class VisitControllerTest {
         // when + then
         mockMvc.perform(get("/visits").param("doctorId", "0"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("doctorId: musi być większe od 0"))
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'doctorId'"), containsString("default message [must be greater than 0]"))))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
 
         verifyNoInteractions(visitService);
@@ -141,7 +143,7 @@ class VisitControllerTest {
         // when + then
         mockMvc.perform(get("/visits").param("from", "abc"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("from: niepoprawny format wartości"))
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'from'"), containsString("Failed to convert"))))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
 
         verifyNoInteractions(visitService);
@@ -167,12 +169,12 @@ class VisitControllerTest {
     @Test
     void getById_VisitNotFound_Returns404() throws Exception {
         // given
-        when(visitService.getById(10L)).thenThrow(new VisitNotFoundException("Nie znaleziono terminu: 10"));
+        when(visitService.getById(10L)).thenThrow(new VisitNotFoundException("Visit not found: 10"));
 
         // when + then
         mockMvc.perform(get("/visits/{visitId}", 10L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono terminu: 10"))
+                .andExpect(jsonPath("$.message").value("Visit not found: 10"))
                 .andExpect(jsonPath("$.status").value("NOT_FOUND"));
     }
 
@@ -190,24 +192,24 @@ class VisitControllerTest {
     @Test
     void delete_VisitNotFound_Returns404() throws Exception {
         // given
-        doThrow(new VisitNotFoundException("Nie znaleziono terminu: 10")).when(visitService).delete(10L);
+        doThrow(new VisitNotFoundException("Visit not found: 10")).when(visitService).delete(10L);
 
         // when + then
         mockMvc.perform(delete("/visits/{visitId}", 10L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono terminu: 10"));
+                .andExpect(jsonPath("$.message").value("Visit not found: 10"));
     }
 
     @Test
     void delete_BookedVisit_Returns409() throws Exception {
         // given
-        doThrow(new PatientAlreadyAssignedException("Termin 10 jest zarezerwowany przez pacjenta 3"))
+        doThrow(new PatientAlreadyAssignedException("Patient is assigned to visit: 3"))
                 .when(visitService).delete(10L);
 
         // when + then
         mockMvc.perform(delete("/visits/{visitId}", 10L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Termin 10 jest zarezerwowany przez pacjenta 3"));
+                .andExpect(jsonPath("$.message").value("Patient is assigned to visit: 3"));
     }
 
     // ---------- POST /visits ----------
@@ -232,14 +234,14 @@ class VisitControllerTest {
     void create_InvalidTime_Returns400() throws Exception {
         // given
         CreateVisitCommand command = new CreateVisitCommand(1L, 2L, START, END);
-        when(visitService.create(command)).thenThrow(new InvalidVisitTimeException("Termin musi zaczynać się w przyszłości"));
+        when(visitService.create(command)).thenThrow(new InvalidVisitTimeException("Visit must start in the future"));
 
         // when + then
         mockMvc.perform(post("/visits")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Termin musi zaczynać się w przyszłości"));
+                .andExpect(jsonPath("$.message").value("Visit must start in the future"));
     }
 
     @Test
@@ -252,7 +254,7 @@ class VisitControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("doctorId: jest wymagane"));
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'doctorId'"), containsString("default message [must not be null]"))));
 
         verifyNoInteractions(visitService);
     }
@@ -261,14 +263,14 @@ class VisitControllerTest {
     void create_DoctorNotFound_Returns404() throws Exception {
         // given
         CreateVisitCommand command = new CreateVisitCommand(1L, 2L, START, END);
-        when(visitService.create(command)).thenThrow(new DoctorNotFoundException("Nie znaleziono lekarza: 1"));
+        when(visitService.create(command)).thenThrow(new DoctorNotFoundException("Doctor not found: 1"));
 
         // when + then
         mockMvc.perform(post("/visits")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono lekarza: 1"));
+                .andExpect(jsonPath("$.message").value("Doctor not found: 1"));
     }
 
     @Test
@@ -276,14 +278,14 @@ class VisitControllerTest {
         // given
         CreateVisitCommand command = new CreateVisitCommand(1L, 2L, START, END);
         when(visitService.create(command))
-                .thenThrow(new VisitOverlapException("Lekarz 1 ma już termin w przedziale 2030-01-15T09:00 – 2030-01-15T09:15"));
+                .thenThrow(new VisitOverlapException("Doctor 1 already has a visit between 2030-01-15T09:00 and 2030-01-15T09:15"));
 
         // when + then
         mockMvc.perform(post("/visits")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Lekarz 1 ma już termin w przedziale 2030-01-15T09:00 – 2030-01-15T09:15"));
+                .andExpect(jsonPath("$.message").value("Doctor 1 already has a visit between 2030-01-15T09:00 and 2030-01-15T09:15"));
     }
 
     // ---------- POST /visits/{id}/book/{patientId} ----------
@@ -300,23 +302,23 @@ class VisitControllerTest {
     @Test
     void bookPatient_VisitNotFound_Returns404() throws Exception {
         // given
-        doThrow(new VisitNotFoundException("Nie znaleziono terminu: 10")).when(visitService).bookPatient(10L, 3L);
+        doThrow(new VisitNotFoundException("Visit not found: 10")).when(visitService).bookPatient(10L, 3L);
 
         // when + then
         mockMvc.perform(post("/visits/{visitId}/book/{patientId}", 10L, 3L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono terminu: 10"));
+                .andExpect(jsonPath("$.message").value("Visit not found: 10"));
     }
 
     @Test
     void bookPatient_VisitAlreadyBooked_Returns409() throws Exception {
         // given
-        doThrow(new VisitAlreadyBookedException("Termin 10 jest już zarezerwowany")).when(visitService).bookPatient(10L, 3L);
+        doThrow(new VisitAlreadyBookedException("Visit 10 is already booked")).when(visitService).bookPatient(10L, 3L);
 
         // when + then
         mockMvc.perform(post("/visits/{visitId}/book/{patientId}", 10L, 3L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Termin 10 jest już zarezerwowany"));
+                .andExpect(jsonPath("$.message").value("Visit 10 is already booked"));
     }
 
     // ---------- DELETE /visits/{id}/cancel/{patientId} ----------
@@ -333,23 +335,23 @@ class VisitControllerTest {
     @Test
     void cancelPatient_VisitNotFound_Returns404() throws Exception {
         // given
-        doThrow(new VisitNotFoundException("Nie znaleziono terminu: 10")).when(visitService).cancelPatient(10L, 3L);
+        doThrow(new VisitNotFoundException("Visit not found: 10")).when(visitService).cancelPatient(10L, 3L);
 
         // when + then
         mockMvc.perform(delete("/visits/{visitId}/cancel/{patientId}", 10L, 3L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono terminu: 10"));
+                .andExpect(jsonPath("$.message").value("Visit not found: 10"));
     }
 
     @Test
     void cancelPatient_NotBookedByPatient_Returns409() throws Exception {
         // given
-        doThrow(new VisitNotBookedByPatientException("Termin 10 nie jest zarezerwowany przez pacjenta 3"))
+        doThrow(new VisitNotBookedByPatientException("Visit 10 is not booked by patient 3"))
                 .when(visitService).cancelPatient(10L, 3L);
 
         // when + then
         mockMvc.perform(delete("/visits/{visitId}/cancel/{patientId}", 10L, 3L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Termin 10 nie jest zarezerwowany przez pacjenta 3"));
+                .andExpect(jsonPath("$.message").value("Visit 10 is not booked by patient 3"));
     }
 }

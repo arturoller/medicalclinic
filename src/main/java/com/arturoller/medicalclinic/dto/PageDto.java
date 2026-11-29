@@ -4,21 +4,21 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.data.domain.Page;
 import java.util.List;
 
-@Schema(description = "Strona wyników")
+@Schema(description = "Page of results")
 public record PageDto<T>(
-        @Schema(description = "Elementy na tej stronie")
+        @Schema(description = "Items on this page")
         List<T> content,
-        @Schema(description = "Numer strony (od 0)", example = "0")
+        @Schema(description = "Page number (from 0)", example = "0")
         int pageNumber,
-        @Schema(description = "Rozmiar strony", example = "10")
+        @Schema(description = "Page size", example = "10")
         int pageSize,
-        @Schema(description = "Liczba wszystkich elementów", example = "42")
+        @Schema(description = "Total number of elements", example = "42")
         long totalElements,
-        @Schema(description = "Liczba wszystkich stron", example = "5")
+        @Schema(description = "Total number of pages", example = "5")
         int totalPages,
-        @Schema(description = "Czy istnieje następna strona", example = "true")
+        @Schema(description = "Whether there is a next page", example = "true")
         boolean hasNext,
-        @Schema(description = "Czy to ostatnia strona", example = "false")
+        @Schema(description = "Whether this is the last page", example = "false")
         boolean isLast
 ) {
     public static <T> PageDto<T> from(Page<T> page) {

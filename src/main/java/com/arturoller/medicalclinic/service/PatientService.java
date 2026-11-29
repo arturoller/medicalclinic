@@ -48,7 +48,7 @@ public class PatientService {
     public PatientDto create(CreatePatientCommand command) {
         User user = findUserById(command.userId());
         if (patientRepository.existsByUserId(command.userId())) {
-            throw new UserAlreadyAssignedException("Użytkownik " + command.userId() + " jest już przypisany do innego pacjenta");
+            throw new UserAlreadyAssignedException("User already assigned to another patient: " + command.userId());
         }
         Patient patient = patientMapper.toModel(command);
         patient.setUser(user);
@@ -66,21 +66,21 @@ public class PatientService {
     public void delete(Long patientId) {
         Patient patient = findPatientById(patientId);
         if (!patient.getDoctors().isEmpty()) {
-            throw new PatientAlreadyAssignedException("Pacjent " + patientId + " jest przypisany do lekarza");
+            throw new PatientAlreadyAssignedException("Patient is assigned to doctor: " + patientId);
         }
         if (visitRepository.existsByPatientId(patientId)) {
-            throw new PatientAlreadyAssignedException("Pacjent " + patientId + " ma wizyty");
+            throw new PatientAlreadyAssignedException("Patient has visits: " + patientId);
         }
         patientRepository.delete(patient);
     }
 
     private User findUserById(Long userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("Nie znaleziono użytkownika: " + userId));
+                .orElseThrow(() -> new UserNotFoundException("User not found: " + userId));
     }
 
     private Patient findPatientById(Long patientId) {
         return patientRepository.findById(patientId)
-                .orElseThrow(() -> new PatientNotFoundException("Nie znaleziono pacjenta: " + patientId));
+                .orElseThrow(() -> new PatientNotFoundException("Patient not found: " + patientId));
     }
 }

@@ -84,8 +84,8 @@ class UserServiceTest {
                 () -> userService.list(pageable));
 
         // then
-        // kolejność dozwolonych pól pochodzi z Set.of(), więc sprawdzamy tylko początek komunikatu
-        assertTrue(exception.getMessage().startsWith("Niedozwolone pole sortowania: passwordHash. Dozwolone pola: "),
+        // the order of allowed fields comes from Set.of(), so only the start of the message is checked
+        assertTrue(exception.getMessage().startsWith("Invalid sort field passwordHash. Allowed fields are: "),
                 exception.getMessage());
         verify(userRepository, never()).findAll(any(Pageable.class));
     }
@@ -134,7 +134,7 @@ class UserServiceTest {
         UserNotFoundException exception = assertThrows(UserNotFoundException.class, () -> userService.getById(1L));
 
         // then
-        assertEquals("Nie znaleziono użytkownika: 1", exception.getMessage());
+        assertEquals("User not found: 1", exception.getMessage());
     }
 
     @Test
@@ -167,7 +167,7 @@ class UserServiceTest {
         EmailAlreadyTakenException exception = assertThrows(EmailAlreadyTakenException.class, () -> userService.create(command));
 
         // then
-        assertEquals("Adres e-mail jest już zajęty: jan@example.com", exception.getMessage());
+        assertEquals("Email already exists: jan@example.com", exception.getMessage());
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -214,7 +214,7 @@ class UserServiceTest {
         EmailAlreadyTakenException exception = assertThrows(EmailAlreadyTakenException.class, () -> userService.update(1L, command));
 
         // then
-        assertEquals("Adres e-mail jest już zajęty: taken@example.com", exception.getMessage());
+        assertEquals("Email already exists: taken@example.com", exception.getMessage());
         assertEquals("old@example.com", user.getEmail());
         verify(userRepository, never()).save(any(User.class));
     }
@@ -229,7 +229,7 @@ class UserServiceTest {
         UserNotFoundException exception = assertThrows(UserNotFoundException.class, () -> userService.update(1L, command));
 
         // then
-        assertEquals("Nie znaleziono użytkownika: 1", exception.getMessage());
+        assertEquals("User not found: 1", exception.getMessage());
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -257,7 +257,7 @@ class UserServiceTest {
         UserNotFoundException exception = assertThrows(UserNotFoundException.class, () -> userService.changePassword(1L, command));
 
         // then
-        assertEquals("Nie znaleziono użytkownika: 1", exception.getMessage());
+        assertEquals("User not found: 1", exception.getMessage());
     }
 
     @Test
@@ -273,7 +273,7 @@ class UserServiceTest {
                 () -> userService.changePassword(1L, command));
 
         // then
-        assertEquals("Aktualne hasło jest niepoprawne", exception.getMessage());
+        assertEquals("Current password is incorrect", exception.getMessage());
         assertEquals(oldHash, user.getPasswordHash());
         verify(userRepository, never()).save(any(User.class));
     }
@@ -290,7 +290,7 @@ class UserServiceTest {
                 () -> userService.changePassword(1L, command));
 
         // then
-        assertEquals("Nowe hasło musi być inne niż aktualne", exception.getMessage());
+        assertEquals("New password must be different from the current one", exception.getMessage());
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -318,7 +318,7 @@ class UserServiceTest {
         UserNotFoundException exception = assertThrows(UserNotFoundException.class, () -> userService.delete(1L));
 
         // then
-        assertEquals("Nie znaleziono użytkownika: 1", exception.getMessage());
+        assertEquals("User not found: 1", exception.getMessage());
         verify(userRepository, never()).delete(any(User.class));
     }
 
@@ -332,7 +332,7 @@ class UserServiceTest {
         UserAlreadyAssignedException exception = assertThrows(UserAlreadyAssignedException.class, () -> userService.delete(1L));
 
         // then
-        assertEquals("Użytkownik 1 jest powiązany z pacjentem", exception.getMessage());
+        assertEquals("User is assigned to a patient: 1", exception.getMessage());
         verify(userRepository, never()).delete(any(User.class));
     }
 
@@ -347,11 +347,11 @@ class UserServiceTest {
         UserAlreadyAssignedException exception = assertThrows(UserAlreadyAssignedException.class, () -> userService.delete(1L));
 
         // then
-        assertEquals("Użytkownik 1 jest powiązany z lekarzem", exception.getMessage());
+        assertEquals("User is assigned to a doctor: 1", exception.getMessage());
         verify(userRepository, never()).delete(any(User.class));
     }
 
-    // Encje nie mają setId(), a User.from() zostawia id = null.
+    // Entities have no setId(), and User.from() leaves id = null.
     private static User user(Long id, String email, String passwordHash) {
         User user = User.from(new CreateUserCommand(email, "haslo123"), passwordHash);
         ReflectionTestUtils.setField(user, "id", id);

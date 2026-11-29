@@ -7,13 +7,13 @@ import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
 
 public record SearchVisitCommand(
-        @Parameter(description = "Tylko terminy tego lekarza")
+        @Parameter(description = "Only visits of this doctor")
         @Positive Long doctorId,
-        @Parameter(description = "Tylko terminy w tej placówce")
+        @Parameter(description = "Only visits at this institution")
         @Positive Long institutionId,
-        @Parameter(description = "Początek zakresu (włącznie), domyślnie teraz")
+        @Parameter(description = "Range start (inclusive), defaults to now")
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
-        @Parameter(description = "Koniec zakresu (wyłącznie), domyślnie from + 30 dni")
+        @Parameter(description = "Range end (exclusive), defaults to from + 30 days")
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to
 ) {
 }

@@ -4,21 +4,21 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
 
-@Schema(description = "Termin wizyty")
+@Schema(description = "Visit")
 public record VisitDto(
-        @Schema(description = "ID terminu", example = "1")
+        @Schema(description = "Visit ID", example = "1")
         Long id,
-        @Schema(description = "ID lekarza", example = "1")
+        @Schema(description = "Doctor ID", example = "1")
         Long doctorId,
-        @Schema(description = "ID placówki", example = "1")
+        @Schema(description = "Institution ID", example = "1")
         Long institutionId,
-        @Schema(description = "ID pacjenta, który zarezerwował termin; null dla wolnego terminu", example = "1", nullable = true)
+        @Schema(description = "ID of the patient who booked the visit; null for a free visit", example = "1", nullable = true)
         Long patientId,
-        @Schema(description = "Początek (czas serwera)", example = "2030-01-15T09:00:00")
+        @Schema(description = "Start (server time)", example = "2030-01-15T09:00:00")
         LocalDateTime startTime,
-        @Schema(description = "Koniec (czas serwera)", example = "2030-01-15T09:30:00")
+        @Schema(description = "End (server time)", example = "2030-01-15T09:30:00")
         LocalDateTime endTime,
-        @Schema(description = "true, jeśli termin jest wolny (nikt go nie zarezerwował)", example = "false")
+        @Schema(description = "true if the visit is free (nobody has booked it)", example = "false")
         boolean available
 ) {
 }

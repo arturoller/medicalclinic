@@ -24,6 +24,8 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -86,12 +88,12 @@ class UserControllerTest {
     void list_InvalidSortField_Returns400() throws Exception {
         // given
         when(userService.list(PageRequest.of(0, 10, Sort.by("passwordHash"))))
-                .thenThrow(new InvalidSortFieldException("Niedozwolone pole sortowania: passwordHash. Dozwolone pola: email, id"));
+                .thenThrow(new InvalidSortFieldException("Invalid sort field passwordHash. Allowed fields are: email, id"));
 
         // when + then
         mockMvc.perform(get("/users").param("sort", "passwordHash"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Niedozwolone pole sortowania: passwordHash. Dozwolone pola: email, id"))
+                .andExpect(jsonPath("$.message").value("Invalid sort field passwordHash. Allowed fields are: email, id"))
                 .andExpect(jsonPath("$.status").value("BAD_REQUEST"));
     }
 
@@ -110,12 +112,12 @@ class UserControllerTest {
     @Test
     void getById_UserNotFound_Returns404() throws Exception {
         // given
-        when(userService.getById(1L)).thenThrow(new UserNotFoundException("Nie znaleziono użytkownika: 1"));
+        when(userService.getById(1L)).thenThrow(new UserNotFoundException("User not found: 1"));
 
         // when + then
         mockMvc.perform(get("/users/{userId}", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono użytkownika: 1"))
+                .andExpect(jsonPath("$.message").value("User not found: 1"))
                 .andExpect(jsonPath("$.status").value("NOT_FOUND"));
     }
 
@@ -137,14 +139,14 @@ class UserControllerTest {
     void update_UserNotFound_Returns404() throws Exception {
         // given
         UpdateUserCommand command = new UpdateUserCommand("new@example.com");
-        when(userService.update(1L, command)).thenThrow(new UserNotFoundException("Nie znaleziono użytkownika: 1"));
+        when(userService.update(1L, command)).thenThrow(new UserNotFoundException("User not found: 1"));
 
         // when + then
         mockMvc.perform(patch("/users/{userId}", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono użytkownika: 1"));
+                .andExpect(jsonPath("$.message").value("User not found: 1"));
     }
 
     @Test
@@ -152,14 +154,14 @@ class UserControllerTest {
         // given
         UpdateUserCommand command = new UpdateUserCommand("taken@example.com");
         when(userService.update(1L, command))
-                .thenThrow(new EmailAlreadyTakenException("Adres e-mail jest już zajęty: taken@example.com"));
+                .thenThrow(new EmailAlreadyTakenException("Email already exists: taken@example.com"));
 
         // when + then
         mockMvc.perform(patch("/users/{userId}", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Adres e-mail jest już zajęty: taken@example.com"));
+                .andExpect(jsonPath("$.message").value("Email already exists: taken@example.com"));
     }
 
     @Test
@@ -180,21 +182,21 @@ class UserControllerTest {
     void changePassword_UserNotFound_Returns404() throws Exception {
         // given
         ChangePasswordUserCommand command = new ChangePasswordUserCommand("haslo123", "noweHaslo456");
-        doThrow(new UserNotFoundException("Nie znaleziono użytkownika: 1")).when(userService).changePassword(1L, command);
+        doThrow(new UserNotFoundException("User not found: 1")).when(userService).changePassword(1L, command);
 
         // when + then
         mockMvc.perform(patch("/users/{userId}/password", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono użytkownika: 1"));
+                .andExpect(jsonPath("$.message").value("User not found: 1"));
     }
 
     @Test
     void changePassword_WrongCurrentPassword_Returns403() throws Exception {
         // given
         ChangePasswordUserCommand command = new ChangePasswordUserCommand("zleHaslo", "noweHaslo456");
-        doThrow(new UserCurrentPasswordDoesNotMatchException("Aktualne hasło jest niepoprawne"))
+        doThrow(new UserCurrentPasswordDoesNotMatchException("Current password is incorrect"))
                 .when(userService).changePassword(1L, command);
 
         // when + then
@@ -202,7 +204,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("Aktualne hasło jest niepoprawne"))
+                .andExpect(jsonPath("$.message").value("Current password is incorrect"))
                 .andExpect(jsonPath("$.status").value("FORBIDDEN"));
     }
 
@@ -210,7 +212,7 @@ class UserControllerTest {
     void changePassword_NewPasswordSameAsCurrent_Returns400() throws Exception {
         // given
         ChangePasswordUserCommand command = new ChangePasswordUserCommand("haslo123", "haslo123");
-        doThrow(new UserNewPasswordIsTheSameException("Nowe hasło musi być inne niż aktualne"))
+        doThrow(new UserNewPasswordIsTheSameException("New password must be different from the current one"))
                 .when(userService).changePassword(1L, command);
 
         // when + then
@@ -218,7 +220,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Nowe hasło musi być inne niż aktualne"));
+                .andExpect(jsonPath("$.message").value("New password must be different from the current one"));
     }
 
     @Test
@@ -231,7 +233,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("newPassword: nie może być puste"));
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'newPassword'"), containsString("default message [must not be blank]"))));
 
         verifyNoInteractions(userService);
     }
@@ -248,23 +250,23 @@ class UserControllerTest {
     @Test
     void delete_UserNotFound_Returns404() throws Exception {
         // given
-        doThrow(new UserNotFoundException("Nie znaleziono użytkownika: 1")).when(userService).delete(1L);
+        doThrow(new UserNotFoundException("User not found: 1")).when(userService).delete(1L);
 
         // when + then
         mockMvc.perform(delete("/users/{userId}", 1L))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Nie znaleziono użytkownika: 1"));
+                .andExpect(jsonPath("$.message").value("User not found: 1"));
     }
 
     @Test
     void delete_UserAssigned_Returns409() throws Exception {
         // given
-        doThrow(new UserAlreadyAssignedException("Użytkownik 1 jest powiązany z pacjentem")).when(userService).delete(1L);
+        doThrow(new UserAlreadyAssignedException("User is assigned to a patient: 1")).when(userService).delete(1L);
 
         // when + then
         mockMvc.perform(delete("/users/{userId}", 1L))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Użytkownik 1 jest powiązany z pacjentem"));
+                .andExpect(jsonPath("$.message").value("User is assigned to a patient: 1"));
     }
 
     @Test
@@ -286,14 +288,14 @@ class UserControllerTest {
     @Test
     void create_InvalidEmail_Returns400WithoutCallingService() throws Exception {
         // given
-        CreateUserCommand command = new CreateUserCommand("to-nie-jest-email", "haslo123");
+        CreateUserCommand command = new CreateUserCommand("not-an-email", "haslo123");
 
         // when + then
         mockMvc.perform(post("/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("email: musi być poprawnym adresem e-mail"));
+                .andExpect(jsonPath("$.message").value(allOf(containsString("on field 'email'"), containsString("default message [must be a well-formed email address]"))));
 
         verifyNoInteractions(userService);
     }
@@ -303,13 +305,13 @@ class UserControllerTest {
         // given
         CreateUserCommand command = new CreateUserCommand("jan@example.com", "haslo123");
         when(userService.create(command))
-                .thenThrow(new EmailAlreadyTakenException("Adres e-mail jest już zajęty: jan@example.com"));
+                .thenThrow(new EmailAlreadyTakenException("Email already exists: jan@example.com"));
 
         // when + then
         mockMvc.perform(post("/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(command)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Adres e-mail jest już zajęty: jan@example.com"));
+                .andExpect(jsonPath("$.message").value("Email already exists: jan@example.com"));
     }
 }

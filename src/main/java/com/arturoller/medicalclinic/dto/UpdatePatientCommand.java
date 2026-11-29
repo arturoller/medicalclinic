@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 
-@Schema(description = "Nowe dane pacjenta – nadpisują wszystkie dotychczasowe")
+@Schema(description = "New patient data – overwrites all existing values")
 public record UpdatePatientCommand(
         @Schema(example = "Jan")
         @NotBlank String firstName,
@@ -14,7 +14,7 @@ public record UpdatePatientCommand(
         @NotBlank String lastName,
         @Schema(example = "+48 600 200 300")
         @NotBlank String phoneNumber,
-        @Schema(description = "Data urodzenia", example = "1990-05-17")
+        @Schema(description = "Date of birth", example = "1990-05-17")
         @NotNull LocalDate birthday
 ) {
 }

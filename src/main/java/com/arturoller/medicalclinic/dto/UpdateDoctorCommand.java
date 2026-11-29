@@ -3,7 +3,7 @@ package com.arturoller.medicalclinic.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 
-@Schema(description = "Nowe dane lekarza – nadpisują wszystkie dotychczasowe")
+@Schema(description = "New doctor data – overwrites all existing values")
 public record UpdateDoctorCommand(
         @Schema(example = "Anna")
         @NotBlank String firstName,
