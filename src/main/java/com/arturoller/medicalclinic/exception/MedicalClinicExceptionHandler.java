@@ -1,14 +1,72 @@
 package com.arturoller.medicalclinic.exception;
 
 import com.arturoller.medicalclinic.dto.ErrorMessageDto;
-import org.springframework.http.ResponseEntity;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.util.stream.Collectors;
+
+@Slf4j
 @RestControllerAdvice
-public class MedicalClinicExceptionHandler {
+public class MedicalClinicExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(MedicalClinicException.class)
-    public ResponseEntity<ErrorMessageDto> handleException(MedicalClinicException e) {
-        return ResponseEntity.status(e.getStatus().value()).body(new ErrorMessageDto(e.getMessage(), e.getStatus()));
+    public ResponseEntity<ErrorMessageDto> handleMedicalClinicException(MedicalClinicException e) {
+        log.debug("Handling MedicalClinicException", e);
+        return error(e.getStatus(), e.getMessage());
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorMessageDto> handleOptimisticLock(ObjectOptimisticLockingFailureException e) {
+        log.warn("Optimistic lock conflict", e);
+        return error(HttpStatus.CONFLICT, "Resource was modified by another request, please retry");
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorMessageDto> handleDataIntegrity(DataIntegrityViolationException e) {
+        log.warn("Data integrity violation", e);
+        return error(HttpStatus.CONFLICT, "Request conflicts with existing data");
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorMessageDto> handleUnexpected(Exception e) {
+        log.error("Unexpected error", e);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String message = e.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error)
+                .collect(Collectors.joining(", "));
+        log.debug("Method argument not valid: {}", message);
+        return handleExceptionInternal(e, ProblemDetail.forStatusAndDetail(status, message),
+                headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception e, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+        log.debug("Exception internal: {}", e.getMessage());
+        ErrorMessageDto dto = new ErrorMessageDto(e.getMessage(), HttpStatus.valueOf(statusCode.value()));
+        return super.handleExceptionInternal(e, dto, headers, statusCode, request);
+    }
+
+    private static ResponseEntity<ErrorMessageDto> error(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(new ErrorMessageDto(message, status));
     }
 }
