@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 public class MedicalClinicExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(MedicalClinicException.class)
     public ResponseEntity<ErrorMessageDto> handleMedicalClinicException(MedicalClinicException e) {
-        log.debug("Handling MedicalClinicException", e);
+        log.info("{} -> {}: {}", e.getClass().getSimpleName(), e.getStatus(), e.getMessage());
         return error(e.getStatus(), e.getMessage());
     }
 
@@ -52,7 +52,7 @@ public class MedicalClinicExceptionHandler extends ResponseEntityExceptionHandle
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + error)
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining(", "));
         log.debug("Method argument not valid: {}", message);
         return handleExceptionInternal(e, ProblemDetail.forStatusAndDetail(status, message),

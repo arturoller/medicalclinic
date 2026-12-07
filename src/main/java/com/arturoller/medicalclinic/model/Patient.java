@@ -2,8 +2,10 @@ package com.arturoller.medicalclinic.model;
 
 import com.arturoller.medicalclinic.dto.CreatePatientCommand;
 import com.arturoller.medicalclinic.dto.UpdatePatientCommand;
+import com.arturoller.medicalclinic.service.PatientService;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -32,6 +34,7 @@ public class Patient {
 
     @ManyToMany(mappedBy = "patients")
     @Setter(AccessLevel.NONE)
+    @BatchSize(size=20)
     private Set<Doctor> doctors = new HashSet<>();
 
     public void update(UpdatePatientCommand command) {
@@ -43,5 +46,17 @@ public class Patient {
 
     public static Patient from(CreatePatientCommand command) {
         return new Patient(null, command.firstName(), command.lastName(), command.phoneNumber(), command.birthday(), null, new HashSet<>());
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Patient other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

@@ -88,7 +88,7 @@ class VisitServiceTest {
         verify(visitRepository).save(any(Visit.class));
     }
 
-    @ParameterizedTest(name = "koniec = start + {0} min")
+    @ParameterizedTest(name = "end = start + {0} min")
     @ValueSource(longs = {0, -15})
     void create_EndNotAfterStart_ThrowsInvalidVisitTimeException(long endMinutesAfterStart) {
         // given
@@ -102,7 +102,7 @@ class VisitServiceTest {
         verifyNoInteractions(doctorRepository, institutionRepository, visitRepository);
     }
 
-    @ParameterizedTest(name = "start = teraz + {0} min")
+    @ParameterizedTest(name = "start = now + {0} min")
     @ValueSource(longs = {0, -60})
     void create_StartNotInFuture_ThrowsInvalidVisitTimeException(long startMinutesFromNow) {
         // given
@@ -117,7 +117,7 @@ class VisitServiceTest {
         verifyNoInteractions(doctorRepository, institutionRepository, visitRepository);
     }
 
-    @ParameterizedTest(name = "start = {0}, koniec = {1}")
+    @ParameterizedTest(name = "start = {0}, end = {1}")
     @MethodSource("timesNotOnQuarter")
     void create_TimeNotOnQuarter_ThrowsInvalidVisitTimeException(LocalDateTime start, LocalDateTime end) {
         // given
@@ -133,10 +133,10 @@ class VisitServiceTest {
 
     static Stream<Arguments> timesNotOnQuarter() {
         return Stream.of(
-                Arguments.of(START.withMinute(10), START.withMinute(30)), // start 08:10
-                Arguments.of(START, START.withMinute(20)),                // koniec 08:20
-                Arguments.of(START.withSecond(30), END),                  // start 08:00:30
-                Arguments.of(START, END.withNano(1))                      // koniec z nanosekundami
+                Arguments.of(START.withMinute(10), START.withMinute(30)),
+                Arguments.of(START, START.withMinute(20)),
+                Arguments.of(START.withSecond(30), END),
+                Arguments.of(START, END.withNano(1))
         );
     }
 
@@ -308,7 +308,7 @@ class VisitServiceTest {
         verify(visitRepository).search(null, null, NOW, to, pageable);
     }
 
-    @ParameterizedTest(name = "sortowanie po {0}")
+    @ParameterizedTest(name = "sort by {0}")
     @ValueSource(strings = {"id", "startTime", "endTime"})
     void search_SortByAllowedField_PassesSortToRepository(String field) {
         // given
@@ -450,7 +450,7 @@ class VisitServiceTest {
         verify(visitRepository, never()).save(any(Visit.class));
     }
 
-    @ParameterizedTest(name = "start wizyty = teraz + {0} min")
+    @ParameterizedTest(name = "visit start = now + {0} min")
     @ValueSource(longs = {0, -15})
     void bookPatient_VisitAlreadyStarted_ThrowsVisitAlreadyStartedException(long startMinutesFromNow) {
         // given
@@ -552,7 +552,7 @@ class VisitServiceTest {
         verify(visitRepository, never()).save(any(Visit.class));
     }
 
-    @ParameterizedTest(name = "start wizyty = teraz + {0} min")
+    @ParameterizedTest(name = "visit start = now + {0} min")
     @ValueSource(longs = {0, -15})
     void cancelPatient_VisitAlreadyStarted_ThrowsVisitAlreadyStartedException(long startMinutesFromNow) {
         // given

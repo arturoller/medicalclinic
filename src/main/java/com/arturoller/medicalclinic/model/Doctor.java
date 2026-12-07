@@ -4,6 +4,7 @@ import com.arturoller.medicalclinic.dto.CreateDoctorCommand;
 import com.arturoller.medicalclinic.dto.UpdateDoctorCommand;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -35,6 +36,7 @@ public class Doctor {
             inverseJoinColumns = @JoinColumn(name = "patient_id")
     )
     @Setter(AccessLevel.NONE)
+    @BatchSize(size=20)
     private Set<Patient> patients = new HashSet<>();
 
     @ManyToMany
@@ -44,6 +46,7 @@ public class Doctor {
             inverseJoinColumns = @JoinColumn(name = "institution_id")
     )
     @Setter(AccessLevel.NONE)
+    @BatchSize(size=20)
     private Set<Institution> institutions = new HashSet<>();
 
     public void assignPatient(Patient patient) {
@@ -82,5 +85,17 @@ public class Doctor {
 
     public static Doctor from(CreateDoctorCommand command) {
         return new Doctor(null, command.firstName(), command.lastName(), command.phoneNumber(), null, new HashSet<>(), new HashSet<>());
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Doctor other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

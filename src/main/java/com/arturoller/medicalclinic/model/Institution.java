@@ -2,8 +2,10 @@ package com.arturoller.medicalclinic.model;
 
 import com.arturoller.medicalclinic.dto.CreateInstitutionCommand;
 import com.arturoller.medicalclinic.dto.UpdateInstitutionCommand;
+import com.arturoller.medicalclinic.service.InstitutionService;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -30,6 +32,7 @@ public class Institution {
 
     @ManyToMany(mappedBy = "institutions")
     @Setter(AccessLevel.NONE)
+    @BatchSize(size=20)
     private Set<Doctor> doctors = new HashSet<>();
 
     public void update(UpdateInstitutionCommand command) {
@@ -42,5 +45,17 @@ public class Institution {
 
     public static Institution from(CreateInstitutionCommand command) {
         return new Institution(null, command.name(), command.city(), command.postCode(), command.street(), command.buildingNumber(), new HashSet<>());
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Institution other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

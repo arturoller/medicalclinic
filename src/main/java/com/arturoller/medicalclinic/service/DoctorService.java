@@ -12,6 +12,7 @@ import com.arturoller.medicalclinic.model.User;
 import com.arturoller.medicalclinic.repository.*;
 import com.arturoller.medicalclinic.util.SortValidator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DoctorService {
@@ -51,24 +53,31 @@ public class DoctorService {
 
     @Transactional
     public DoctorDto save(CreateDoctorCommand command) {
+        log.info("Creating doctor");
         User user = findUserById(command.userId());
         if (doctorRepository.existsByUserId(command.userId())) {
             throw new UserAlreadyAssignedException("User already assigned to another doctor: " + command.userId());
         }
         Doctor doctor = doctorMapper.toModel(command);
         doctor.setUser(user);
-        return doctorMapper.toDto(doctorRepository.save(doctor));
+        doctor = doctorRepository.save(doctor);
+        log.info("Doctor created: doctorId={}", doctor.getId());
+        return doctorMapper.toDto(doctor);
     }
 
     @Transactional
     public DoctorDto update(Long doctorId, UpdateDoctorCommand command) {
+        log.info("Updating doctor: doctorId={}", doctorId);
         Doctor doctor = findDoctorById(doctorId);
         doctor.update(command);
-        return doctorMapper.toDto(doctorRepository.save(doctor));
+        doctor = doctorRepository.save(doctor);
+        log.info("Doctor updated: doctorId={}", doctor.getId());
+        return doctorMapper.toDto(doctor);
     }
 
     @Transactional
     public void delete(Long doctorId) {
+        log.info("Deleting doctor: doctorId={}", doctorId);
         Doctor doctor = findDoctorById(doctorId);
         if (!doctor.getPatients().isEmpty()) {
             throw new DoctorAlreadyAssignedException("Doctor is assigned to patient: " + doctorId);
@@ -80,10 +89,12 @@ public class DoctorService {
             throw new DoctorAlreadyAssignedException("Doctor has visits: " + doctorId);
         }
         doctorRepository.delete(doctor);
+        log.info("Doctor deleted: doctorId={}", doctorId);
     }
 
     @Transactional
     public void assignPatient(Long doctorId, Long patientId) {
+        log.info("Assigning doctor to patient: doctorId={}, patientId={}", doctorId, patientId);
         Doctor doctor = findDoctorById(doctorId);
         Patient patient = findPatientById(patientId);
         if (doctor.hasPatient(patient)) {
@@ -91,10 +102,12 @@ public class DoctorService {
         }
         doctor.assignPatient(patient);
         doctorRepository.save(doctor);
+        log.info("Doctor assigned to patient: doctorId={}, patientId={}", doctorId, patientId);
     }
 
     @Transactional
     public void unassignPatient(Long doctorId, Long patientId) {
+        log.info("Unassigning doctor from patient: doctorId={}, patientId={}", doctorId, patientId);
         Doctor doctor = findDoctorById(doctorId);
         Patient patient = findPatientById(patientId);
         if (!doctor.hasPatient(patient)) {
@@ -102,6 +115,7 @@ public class DoctorService {
         }
         doctor.unassignPatient(patient);
         doctorRepository.save(doctor);
+        log.info("Doctor unassigned from patient: doctorId={}, patientId={}", doctorId, patientId);
     }
 
     @Transactional(readOnly = true)
@@ -115,6 +129,7 @@ public class DoctorService {
 
     @Transactional
     public void assignInstitution(Long doctorId, Long institutionId) {
+        log.info("Assigning institution to doctor: doctorId={}, institutionId={}", doctorId, institutionId);
         Doctor doctor = findDoctorById(doctorId);
         Institution institution = findInstitutionById(institutionId);
         if (doctor.hasInstitution(institution)) {
@@ -122,10 +137,12 @@ public class DoctorService {
         }
         doctor.assignInstitution(institution);
         doctorRepository.save(doctor);
+        log.info("Doctor assigned to institution: doctorId={}, institutionId={}", doctorId, institutionId);
     }
 
     @Transactional
     public void unassignInstitution(Long doctorId, Long institutionId) {
+        log.info("Unassigning institution from doctor: doctorId={}, institutionId={}", doctorId, institutionId);
         Doctor doctor = findDoctorById(doctorId);
         Institution institution = findInstitutionById(institutionId);
         if (!doctor.hasInstitution(institution)) {
@@ -133,6 +150,7 @@ public class DoctorService {
         }
         doctor.unassignInstitution(institution);
         doctorRepository.save(doctor);
+        log.info("Unassigned doctor from institution: doctorId={}, institutionId={}", doctorId, institutionId);
     }
 
     @Transactional(readOnly = true)

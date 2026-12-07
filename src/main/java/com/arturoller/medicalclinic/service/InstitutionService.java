@@ -13,6 +13,7 @@ import com.arturoller.medicalclinic.repository.InstitutionRepository;
 import com.arturoller.medicalclinic.repository.VisitRepository;
 import com.arturoller.medicalclinic.util.SortValidator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class InstitutionService {
@@ -45,25 +47,32 @@ public class InstitutionService {
 
     @Transactional
     public InstitutionDto save(CreateInstitutionCommand command) {
+        log.info("Saving institution");
         if (institutionRepository.existsByNameIgnoreCase(command.name())) {
             throw new InstitutionNameAlreadyTakenException("Institution with this name already exists");
         }
         Institution institution = institutionMapper.toModel(command);
-        return institutionMapper.toDto(institutionRepository.save(institution));
+        institution = institutionRepository.save(institution);
+        log.info("Institution saved: institutionId={}", institution.getId());
+        return institutionMapper.toDto(institution);
     }
 
     @Transactional
     public InstitutionDto update(Long institutionId, UpdateInstitutionCommand command) {
+        log.info("Updating institution: institutionId={}", institutionId);
         Institution institution = findInstitutionById(institutionId);
         if (!institution.getName().equalsIgnoreCase(command.name()) && institutionRepository.existsByNameIgnoreCase(command.name())) {
             throw new InstitutionNameAlreadyTakenException("Institution with this name already exists");
         }
         institution.update(command);
-        return institutionMapper.toDto(institutionRepository.save(institution));
+        institution = institutionRepository.save(institution);
+        log.info("Institution updated: institutionId={}", institution.getId());
+        return institutionMapper.toDto(institution);
     }
 
     @Transactional
     public void delete(Long institutionId) {
+        log.info("Deleting institution: institutionId={}", institutionId);
         Institution institution = findInstitutionById(institutionId);
         if (!institution.getDoctors().isEmpty()) {
             throw new InstitutionAlreadyAssignedException("Institution is assigned to doctor: " + institutionId);
@@ -72,6 +81,7 @@ public class InstitutionService {
             throw new InstitutionAlreadyAssignedException("Institution has visits: " + institutionId);
         }
         institutionRepository.delete(institution);
+        log.info("Institution deleted: institutionId={}", institution.getId());
     }
 
     private Institution findInstitutionById(Long institutionId) {

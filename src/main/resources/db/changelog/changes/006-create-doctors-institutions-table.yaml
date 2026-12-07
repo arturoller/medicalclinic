@@ -1,0 +1,28 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-doctors-institutions
+      author: artur
+      changes:
+        - createTable:
+            tableName: doctors_institutions
+            columns:
+              - column:
+                  name: doctor_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_doctors_institutions
+                    foreignKeyName: fk_doctors_institutions_doctor
+                    referencedTableName: doctors
+                    referencedColumnNames: id
+              - column:
+                  name: institution_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_doctors_institutions
+                    foreignKeyName: fk_doctors_institutions_institution
+                    referencedTableName: institutions
+                    referencedColumnNames: id
