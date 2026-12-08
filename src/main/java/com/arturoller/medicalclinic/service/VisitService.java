@@ -61,7 +61,7 @@ public class VisitService {
 
     @Transactional
     public VisitDto create(CreateVisitCommand command) {
-        log.info("Creating visit");
+        log.info("Creating visit: doctorId={}, institutionId={}", command.doctorId(), command.institutionId());
         validateTimes(command.startTime(), command.endTime());
         Doctor doctor = findDoctorById(command.doctorId());
         Institution institution = findInstitutionById(command.institutionId());

@@ -45,7 +45,7 @@ public class UserService {
 
     @Transactional
     public UserDto create(CreateUserCommand command) {
-        log.info("Creating user");
+        log.info("Creating user: {}", command.email());
         if (userRepository.existsByEmail(command.email())) {
             throw new EmailAlreadyTakenException("Email already exists: " + command.email());
         }

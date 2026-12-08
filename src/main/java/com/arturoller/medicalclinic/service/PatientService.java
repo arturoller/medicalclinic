@@ -48,7 +48,7 @@ public class PatientService {
 
     @Transactional
     public PatientDto create(CreatePatientCommand command) {
-        log.info("Creating patient");
+        log.info("Creating patient: {} {}", command.firstName(), command.lastName());
         User user = findUserById(command.userId());
         if (patientRepository.existsByUserId(command.userId())) {
             throw new UserAlreadyAssignedException("User already assigned to another patient: " + command.userId());

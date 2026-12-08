@@ -51,7 +51,7 @@ public class DoctorService {
 
     @Transactional
     public DoctorDto save(CreateDoctorCommand command) {
-        log.info("Creating doctor");
+        log.info("Creating doctor: {} {}", command.firstName(), command.lastName());
         User user = findUserById(command.userId());
         if (doctorRepository.existsByUserId(command.userId())) {
             throw new UserAlreadyAssignedException("User already assigned to another doctor: " + command.userId());

@@ -47,7 +47,7 @@ public class InstitutionService {
 
     @Transactional
     public InstitutionDto save(CreateInstitutionCommand command) {
-        log.info("Saving institution");
+        log.info("Saving institution: {}", command.name());
         if (institutionRepository.existsByNameIgnoreCase(command.name())) {
             throw new InstitutionNameAlreadyTakenException("Institution with this name already exists");
         }
