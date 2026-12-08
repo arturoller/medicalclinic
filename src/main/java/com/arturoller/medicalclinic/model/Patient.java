@@ -32,11 +32,6 @@ public class Patient {
     @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, unique = true)
     private User user;
 
-    @ManyToMany(mappedBy = "patients")
-    @Setter(AccessLevel.NONE)
-    @BatchSize(size=20)
-    private Set<Doctor> doctors = new HashSet<>();
-
     public void update(UpdatePatientCommand command) {
         setFirstName(command.firstName());
         setLastName(command.lastName());
@@ -45,7 +40,7 @@ public class Patient {
     }
 
     public static Patient from(CreatePatientCommand command) {
-        return new Patient(null, command.firstName(), command.lastName(), command.phoneNumber(), command.birthday(), null, new HashSet<>());
+        return new Patient(null, command.firstName(), command.lastName(), command.phoneNumber(), command.birthday(), null);
     }
 
     @Override

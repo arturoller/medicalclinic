@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: create-institutions
+      id: 004-create-institutions-and-doctors-institutions
       author: artur
       changes:
         - createTable:
@@ -32,10 +32,6 @@ databaseChangeLog:
               - column:
                   name: building_number
                   type: VARCHAR(255)
-  - changeSet:
-      id: create-doctors-institutions
-      author: artur
-      changes:
         - createTable:
             tableName: doctors_institutions
             columns:

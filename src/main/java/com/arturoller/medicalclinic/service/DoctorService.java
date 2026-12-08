@@ -25,12 +25,10 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class DoctorService {
     private final UserRepository userRepository;
-    private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final InstitutionRepository institutionRepository;
     private final VisitRepository visitRepository;
     private final DoctorMapper doctorMapper;
-    private final PatientMapper patientMapper;
     private final InstitutionMapper institutionMapper;
 
     private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("id", "firstName", "lastName");
@@ -79,9 +77,6 @@ public class DoctorService {
     public void delete(Long doctorId) {
         log.info("Deleting doctor: doctorId={}", doctorId);
         Doctor doctor = findDoctorById(doctorId);
-        if (!doctor.getPatients().isEmpty()) {
-            throw new DoctorAlreadyAssignedException("Doctor is assigned to patient: " + doctorId);
-        }
         if (!doctor.getInstitutions().isEmpty()) {
             throw new DoctorAlreadyAssignedException("Doctor is assigned to institution: " + doctorId);
         }
@@ -90,41 +85,6 @@ public class DoctorService {
         }
         doctorRepository.delete(doctor);
         log.info("Doctor deleted: doctorId={}", doctorId);
-    }
-
-    @Transactional
-    public void assignPatient(Long doctorId, Long patientId) {
-        log.info("Assigning doctor to patient: doctorId={}, patientId={}", doctorId, patientId);
-        Doctor doctor = findDoctorById(doctorId);
-        Patient patient = findPatientById(patientId);
-        if (doctor.hasPatient(patient)) {
-            throw new PatientAlreadyAssignedException("Patient " + patientId + " is already assigned to doctor " + doctorId);
-        }
-        doctor.assignPatient(patient);
-        doctorRepository.save(doctor);
-        log.info("Doctor assigned to patient: doctorId={}, patientId={}", doctorId, patientId);
-    }
-
-    @Transactional
-    public void unassignPatient(Long doctorId, Long patientId) {
-        log.info("Unassigning doctor from patient: doctorId={}, patientId={}", doctorId, patientId);
-        Doctor doctor = findDoctorById(doctorId);
-        Patient patient = findPatientById(patientId);
-        if (!doctor.hasPatient(patient)) {
-            throw new PatientNotAssignedException("Patient " + patientId + " is not assigned to doctor " + doctorId);
-        }
-        doctor.unassignPatient(patient);
-        doctorRepository.save(doctor);
-        log.info("Doctor unassigned from patient: doctorId={}, patientId={}", doctorId, patientId);
-    }
-
-    @Transactional(readOnly = true)
-    public PageDto<PatientDto> getPatients(Long doctorId, Pageable pageable) {
-        sortValidator.validate(pageable.getSort(), PATIENT_SORT_FIELDS);
-        ensureDoctorExists(doctorId);
-        Page<PatientDto> content = patientRepository.findAllByDoctors_Id(doctorId, pageable)
-                .map(patientMapper::toDto);
-        return PageDto.from(content);
     }
 
     @Transactional
@@ -171,11 +131,6 @@ public class DoctorService {
     private User findUserById(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("User not found: " + userId));
-    }
-
-    private Patient findPatientById(Long patientId) {
-        return patientRepository.findById(patientId)
-                .orElseThrow(() -> new PatientNotFoundException("Patient not found: " + patientId));
     }
 
     private Doctor findDoctorById(Long doctorId) {

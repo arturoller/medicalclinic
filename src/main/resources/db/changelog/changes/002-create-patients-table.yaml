@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: create-patients
+      id: 002-create-patients
       author: artur
       changes:
         - createTable:

@@ -60,32 +60,6 @@ public class DoctorController {
         return doctorService.save(command);
     }
 
-    @Operation(summary = "List doctor's patients",
-            description = "Returns patients assigned to the doctor. Sort fields: `id`, `firstName`, `lastName`, `birthday`.")
-    @GetMapping("/{doctorId}/patients")
-    @ResponseStatus(HttpStatus.OK)
-    public PageDto<PatientDto> getPatients(@Parameter(description = "Doctor ID", example = "1") @PathVariable Long doctorId,
-                                        @ParameterObject @PageableDefault Pageable pageable) {
-        return doctorService.getPatients(doctorId, pageable);
-    }
-
-    @Operation(summary = "Assign patient to doctor")
-    @PostMapping("/{doctorId}/patients/{patientId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void assignPatient(@Parameter(description = "Doctor ID", example = "1") @PathVariable Long doctorId,
-                              @Parameter(description = "Patient ID", example = "1") @PathVariable Long patientId) {
-        doctorService.assignPatient(doctorId, patientId);
-    }
-
-    @Operation(summary = "Unassign patient from doctor",
-            description = "Removes only the assignment – the doctor and the patient stay in the system.")
-    @DeleteMapping("/{doctorId}/patients/{patientId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void unassignPatient(@Parameter(description = "Doctor ID", example = "1") @PathVariable Long doctorId,
-                                @Parameter(description = "Patient ID", example = "1") @PathVariable Long patientId) {
-        doctorService.unassignPatient(doctorId, patientId);
-    }
-
     @Operation(summary = "List doctor's institutions",
             description = "Returns institutions where the doctor works. Sort fields: `id`, `name`, `city`.")
     @GetMapping("/{doctorId}/institutions")

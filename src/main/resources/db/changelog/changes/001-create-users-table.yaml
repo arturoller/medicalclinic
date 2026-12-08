@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: crate-user
+      id: 001-crate-user
       author: artur
       changes:
         - createTable:

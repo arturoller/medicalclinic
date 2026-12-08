@@ -261,22 +261,6 @@ class PatientServiceTest {
     }
 
     @Test
-    void delete_PatientAssignedToDoctor_ThrowsPatientAlreadyAssignedException() {
-        // given
-        Patient patient = patient(1L, user(11L));
-        Doctor doctor = Doctor.from(new CreateDoctorCommand(12L, "Ewa", "Zielińska", "600100200"));
-        doctor.assignPatient(patient);
-        when(patientRepository.findById(1L)).thenReturn(Optional.of(patient));
-
-        // when
-        PatientAlreadyAssignedException exception = assertThrows(PatientAlreadyAssignedException.class, () -> patientService.delete(1L));
-
-        // then
-        assertEquals("Patient is assigned to doctor: 1", exception.getMessage());
-        verify(patientRepository, never()).delete(any(Patient.class));
-    }
-
-    @Test
     void delete_PatientHasVisits_ThrowsPatientAlreadyAssignedException() {
         // given
         when(patientRepository.findById(1L)).thenReturn(Optional.of(patient(1L, user(11L))));

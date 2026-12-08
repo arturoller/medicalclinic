@@ -74,9 +74,6 @@ public class PatientService {
     public void delete(Long patientId) {
         log.info("Deleting patient: patientId={}", patientId);
         Patient patient = findPatientById(patientId);
-        if (!patient.getDoctors().isEmpty()) {
-            throw new PatientAlreadyAssignedException("Patient is assigned to doctor: " + patientId);
-        }
         if (visitRepository.existsByPatientId(patientId)) {
             throw new PatientAlreadyAssignedException("Patient has visits: " + patientId);
         }

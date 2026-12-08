@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: create-visits
+      id: 005-create-visits
       author: artur
       changes:
         - createTable:
