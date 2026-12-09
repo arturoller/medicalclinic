@@ -16,6 +16,7 @@ import com.arturoller.medicalclinic.repository.PatientRepository;
 import com.arturoller.medicalclinic.repository.VisitRepository;
 import com.arturoller.medicalclinic.util.SortValidator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class VisitService {
@@ -59,6 +61,7 @@ public class VisitService {
 
     @Transactional
     public VisitDto create(CreateVisitCommand command) {
+        log.info("Creating visit: doctorId={}, institutionId={}", command.doctorId(), command.institutionId());
         validateTimes(command.startTime(), command.endTime());
         Doctor doctor = findDoctorById(command.doctorId());
         Institution institution = findInstitutionById(command.institutionId());
@@ -71,20 +74,25 @@ public class VisitService {
                     + command.startTime() + " and " + command.endTime());
         }
         Visit visit = Visit.create(doctor, institution, command.startTime(), command.endTime());
-        return visitMapper.toDto(visitRepository.save(visit));
+        visit = visitRepository.save(visit);
+        log.info("Visit created: visitId={}", visit.getId());
+        return visitMapper.toDto(visit);
     }
 
     @Transactional
     public void delete(Long visitId) {
+        log.info("Deleting visit: visitId={}", visitId);
         Visit visit = findVisitById(visitId);
         if (visit.getPatient() != null) {
             throw new PatientAlreadyAssignedException("Patient is assigned to visit: " + visit.getPatient().getId());
         }
         visitRepository.delete(visit);
+        log.info("Visit deleted: visitId={}", visitId);
     }
 
     @Transactional
     public void bookPatient(Long visitId, Long patientId) {
+        log.info("Booking visit: visitId={}, patientId={}", visitId, patientId);
         Visit visit = findVisitById(visitId);
         Patient patient = findPatientById(patientId);
         if (!visit.isAvailable()) {
@@ -98,10 +106,12 @@ public class VisitService {
         }
         visit.book(patient);
         visitRepository.save(visit);
+        log.info("Visit booked: visitId={}, patientId={}", visitId, patientId);
     }
 
     @Transactional
     public void cancelPatient(Long visitId, Long patientId) {
+        log.info("Canceling visit: visitId={}, patientId={}", visitId, patientId);
         Visit visit = findVisitById(visitId);
         if (visit.isAvailable() || !visit.getPatient().getId().equals(patientId)) {
             throw new VisitNotBookedByPatientException("Visit " + visitId + " is not booked by patient " + patientId);
@@ -111,6 +121,7 @@ public class VisitService {
         }
         visit.cancel();
         visitRepository.save(visit);
+        log.info("Visit cancelled: visitId={}, patientId={}", visitId, patientId);
     }
 
     private void validateTimes(LocalDateTime startTime, LocalDateTime endTime) {

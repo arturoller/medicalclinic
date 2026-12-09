@@ -49,13 +49,6 @@ public class DemoDataLoader implements CommandLineRunner {
         doctorService.assignInstitution(ewa.id(), vita.id());
         doctorService.assignInstitution(marek.id(), vita.id());
 
-        // doctor <-> patient
-        doctorService.assignPatient(ewa.id(), jan.id());
-        doctorService.assignPatient(ewa.id(), anna.id());
-        doctorService.assignPatient(marek.id(), anna.id());
-        doctorService.assignPatient(marek.id(), piotr.id());
-        doctorService.assignPatient(marek.id(), magdalena.id());
-
         // visits – relative to today (validation rejects past dates)
         LocalDate today = LocalDate.now(clock);
         LocalDate tomorrow = today.plusDays(1);

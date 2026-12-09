@@ -4,6 +4,7 @@ import com.arturoller.medicalclinic.dto.CreateDoctorCommand;
 import com.arturoller.medicalclinic.dto.UpdateDoctorCommand;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -30,35 +31,13 @@ public class Doctor {
 
     @ManyToMany
     @JoinTable(
-            name = "doctors_patients",
-            joinColumns = @JoinColumn(name = "doctor_id"),
-            inverseJoinColumns = @JoinColumn(name = "patient_id")
-    )
-    @Setter(AccessLevel.NONE)
-    private Set<Patient> patients = new HashSet<>();
-
-    @ManyToMany
-    @JoinTable(
             name = "doctors_institutions",
             joinColumns = @JoinColumn(name = "doctor_id"),
             inverseJoinColumns = @JoinColumn(name = "institution_id")
     )
     @Setter(AccessLevel.NONE)
+    @BatchSize(size=20)
     private Set<Institution> institutions = new HashSet<>();
-
-    public void assignPatient(Patient patient) {
-        patients.add(patient);
-        patient.getDoctors().add(this);
-    }
-
-    public void unassignPatient(Patient patient) {
-        patients.remove(patient);
-        patient.getDoctors().remove(this);
-    }
-
-    public boolean hasPatient(Patient patient) {
-        return patients.contains(patient);
-    }
 
     public void assignInstitution(Institution institution) {
         institutions.add(institution);
@@ -81,6 +60,18 @@ public class Doctor {
     }
 
     public static Doctor from(CreateDoctorCommand command) {
-        return new Doctor(null, command.firstName(), command.lastName(), command.phoneNumber(), null, new HashSet<>(), new HashSet<>());
+        return new Doctor(null, command.firstName(), command.lastName(), command.phoneNumber(), null, new HashSet<>());
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Doctor other)) return false;
+        return id != null && id.equals(other.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

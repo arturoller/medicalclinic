@@ -36,4 +36,16 @@ public class User {
     public static User from(CreateUserCommand command, String passwordHash) {
         return new User(null, command.email(), passwordHash);
     }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof User other)) return false;
+        return id != null && id.equals(other.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

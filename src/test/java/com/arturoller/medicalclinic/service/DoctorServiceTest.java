@@ -30,7 +30,6 @@ import static org.mockito.Mockito.*;
 
 class DoctorServiceTest {
     private UserRepository userRepository;
-    private PatientRepository patientRepository;
     private DoctorRepository doctorRepository;
     private InstitutionRepository institutionRepository;
     private VisitRepository visitRepository;
@@ -39,12 +38,11 @@ class DoctorServiceTest {
     @BeforeEach
     void setup() {
         userRepository = mock(UserRepository.class);
-        patientRepository = mock(PatientRepository.class);
         doctorRepository = mock(DoctorRepository.class);
         institutionRepository = mock(InstitutionRepository.class);
         visitRepository = mock(VisitRepository.class);
-        doctorService = new DoctorService(userRepository, patientRepository, doctorRepository, institutionRepository, visitRepository,
-                Mappers.getMapper(DoctorMapper.class), Mappers.getMapper(PatientMapper.class), Mappers.getMapper(InstitutionMapper.class),
+        doctorService = new DoctorService(userRepository, doctorRepository, institutionRepository, visitRepository,
+                Mappers.getMapper(DoctorMapper.class), Mappers.getMapper(InstitutionMapper.class),
                 new SortValidator());
     }
 
@@ -238,21 +236,6 @@ class DoctorServiceTest {
     }
 
     @Test
-    void delete_DoctorHasPatients_ThrowsDoctorAlreadyAssignedException() {
-        // given
-        Doctor doctor = doctor(1L, user(11L));
-        doctor.assignPatient(patient(2L, user(12L)));
-        when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor));
-
-        // when
-        DoctorAlreadyAssignedException exception = assertThrows(DoctorAlreadyAssignedException.class, () -> doctorService.delete(1L));
-
-        // then
-        assertEquals("Doctor is assigned to patient: 1", exception.getMessage());
-        verify(doctorRepository, never()).delete(any(Doctor.class));
-    }
-
-    @Test
     void delete_DoctorHasInstitutions_ThrowsDoctorAlreadyAssignedException() {
         // given
         Doctor doctor = doctor(1L, user(11L));
@@ -279,191 +262,6 @@ class DoctorServiceTest {
         // then
         assertEquals("Doctor has visits: 1", exception.getMessage());
         verify(doctorRepository, never()).delete(any(Doctor.class));
-    }
-
-    // ---------- assignPatient / unassignPatient / getPatients ----------
-
-    @Test
-    void assignPatient_NotAssignedYet_AssignsOnBothSides() {
-        // given
-        Doctor doctor = doctor(1L, user(11L));
-        Patient patient = patient(2L, user(12L));
-        when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor));
-        when(patientRepository.findById(2L)).thenReturn(Optional.of(patient));
-
-        // when
-        doctorService.assignPatient(1L, 2L);
-
-        // then
-        assertAll(
-                () -> assertTrue(doctor.hasPatient(patient)),
-                () -> assertTrue(patient.getDoctors().contains(doctor))
-        );
-        verify(doctorRepository).save(doctor);
-    }
-
-    @Test
-    void assignPatient_DoctorNotFound_ThrowsDoctorNotFoundException() {
-        // given
-        when(doctorRepository.findById(1L)).thenReturn(Optional.empty());
-
-        // when
-        DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> doctorService.assignPatient(1L, 2L));
-
-        // then
-        assertEquals("Doctor not found: 1", exception.getMessage());
-        verifyNoInteractions(patientRepository);
-    }
-
-    @Test
-    void assignPatient_PatientNotFound_ThrowsPatientNotFoundException() {
-        // given
-        Doctor doctor = doctor(1L, user(11L));
-        when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor));
-        when(patientRepository.findById(2L)).thenReturn(Optional.empty());
-
-        // when
-        PatientNotFoundException exception = assertThrows(PatientNotFoundException.class, () -> doctorService.assignPatient(1L, 2L));
-
-        // then
-        assertEquals("Patient not found: 2", exception.getMessage());
-        assertTrue(doctor.getPatients().isEmpty());
-    }
-
-    @Test
-    void assignPatient_AlreadyAssigned_ThrowsPatientAlreadyAssignedException() {
-        // given
-        Doctor doctor = doctor(1L, user(11L));
-        Patient patient = patient(2L, user(12L));
-        doctor.assignPatient(patient);
-        when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor));
-        when(patientRepository.findById(2L)).thenReturn(Optional.of(patient));
-
-        // when
-        PatientAlreadyAssignedException exception = assertThrows(PatientAlreadyAssignedException.class,
-                () -> doctorService.assignPatient(1L, 2L));
-
-        // then
-        assertEquals("Patient 2 is already assigned to doctor 1", exception.getMessage());
-        assertEquals(1, doctor.getPatients().size());
-        verify(doctorRepository, never()).save(any(Doctor.class));
-    }
-
-    @Test
-    void unassignPatient_Assigned_UnassignsOnBothSides() {
-        // given
-        Doctor doctor = doctor(1L, user(11L));
-        Patient patient = patient(2L, user(12L));
-        doctor.assignPatient(patient);
-        when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor));
-        when(patientRepository.findById(2L)).thenReturn(Optional.of(patient));
-
-        // when
-        doctorService.unassignPatient(1L, 2L);
-
-        // then
-        assertAll(
-                () -> assertFalse(doctor.hasPatient(patient)),
-                () -> assertFalse(patient.getDoctors().contains(doctor))
-        );
-        verify(doctorRepository).save(doctor);
-    }
-
-    @Test
-    void unassignPatient_DoctorNotFound_ThrowsDoctorNotFoundException() {
-        // given
-        when(doctorRepository.findById(1L)).thenReturn(Optional.empty());
-
-        // when
-        DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class, () -> doctorService.unassignPatient(1L, 2L));
-
-        // then
-        assertEquals("Doctor not found: 1", exception.getMessage());
-        verifyNoInteractions(patientRepository);
-    }
-
-    @Test
-    void unassignPatient_PatientNotFound_ThrowsPatientNotFoundException() {
-        // given
-        when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor(1L, user(11L))));
-        when(patientRepository.findById(2L)).thenReturn(Optional.empty());
-
-        // when
-        PatientNotFoundException exception = assertThrows(PatientNotFoundException.class, () -> doctorService.unassignPatient(1L, 2L));
-
-        // then
-        assertEquals("Patient not found: 2", exception.getMessage());
-    }
-
-    @Test
-    void unassignPatient_NotAssigned_ThrowsPatientNotAssignedException() {
-        // given
-        when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor(1L, user(11L))));
-        when(patientRepository.findById(2L)).thenReturn(Optional.of(patient(2L, user(12L))));
-
-        // when
-        PatientNotAssignedException exception = assertThrows(PatientNotAssignedException.class,
-                () -> doctorService.unassignPatient(1L, 2L));
-
-        // then
-        assertEquals("Patient 2 is not assigned to doctor 1", exception.getMessage());
-        verify(doctorRepository, never()).save(any(Doctor.class));
-    }
-
-    @Test
-    void getPatients_DoctorExists_ReturnsPageOfAssignedPatients() {
-        // given
-        Pageable pageable = PageRequest.of(1, 1, Sort.by("lastName"));
-        when(doctorRepository.existsById(1L)).thenReturn(true);
-        when(patientRepository.findAllByDoctors_Id(any(), any())).thenReturn(
-                new PageImpl<>(List.of(patient(2L, user(12L))), pageable, 3));
-
-        // when
-        PageDto<PatientDto> result = doctorService.getPatients(1L, pageable);
-
-        // then
-        verify(patientRepository).findAllByDoctors_Id(1L, pageable);
-        assertAll(
-                () -> assertEquals(1, result.content().size()),
-                () -> assertEquals(2L, result.content().get(0).id()),
-                () -> assertEquals(12L, result.content().get(0).userId()),
-                () -> assertEquals(1, result.pageNumber()),
-                () -> assertEquals(1, result.pageSize()),
-                () -> assertEquals(3L, result.totalElements()),
-                () -> assertEquals(3, result.totalPages()),
-                () -> assertTrue(result.hasNext()),
-                () -> assertFalse(result.isLast())
-        );
-    }
-
-    @Test
-    void getPatients_DoctorNotFound_ThrowsDoctorNotFoundException() {
-        // given
-        when(doctorRepository.existsById(1L)).thenReturn(false);
-
-        // when
-        DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class,
-                () -> doctorService.getPatients(1L, PageRequest.of(0, 10)));
-
-        // then
-        assertEquals("Doctor not found: 1", exception.getMessage());
-        verifyNoInteractions(patientRepository);
-    }
-
-    @Test
-    void getPatients_SortByNotAllowedField_ThrowsInvalidSortFieldException() {
-        // given
-        Pageable pageable = PageRequest.of(0, 10, Sort.by("user.passwordHash"));
-        when(doctorRepository.existsById(1L)).thenReturn(true);
-
-        // when
-        InvalidSortFieldException exception = assertThrows(InvalidSortFieldException.class,
-                () -> doctorService.getPatients(1L, pageable));
-
-        // then
-        assertEquals("Invalid sort field user.passwordHash. Allowed fields are: birthday, firstName, id, lastName",
-                exception.getMessage());
-        verifyNoInteractions(patientRepository);
     }
 
     // ---------- assignInstitution / unassignInstitution / getInstitutions ----------

@@ -13,6 +13,7 @@ import com.arturoller.medicalclinic.repository.UserRepository;
 import com.arturoller.medicalclinic.repository.VisitRepository;
 import com.arturoller.medicalclinic.util.SortValidator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PatientService {
@@ -46,32 +48,37 @@ public class PatientService {
 
     @Transactional
     public PatientDto create(CreatePatientCommand command) {
+        log.info("Creating patient: {} {}", command.firstName(), command.lastName());
         User user = findUserById(command.userId());
         if (patientRepository.existsByUserId(command.userId())) {
             throw new UserAlreadyAssignedException("User already assigned to another patient: " + command.userId());
         }
         Patient patient = patientMapper.toModel(command);
         patient.setUser(user);
-        return patientMapper.toDto(patientRepository.save(patient));
+        patient =  patientRepository.save(patient);
+        log.info("Patient created: patientId={}", patient.getId());
+        return patientMapper.toDto(patient);
     }
 
     @Transactional
     public PatientDto update(Long patientId, UpdatePatientCommand command) {
+        log.info("Updating patient: patientId={}", patientId);
         Patient patient = findPatientById(patientId);
         patient.update(command);
-        return patientMapper.toDto(patientRepository.save(patient));
+        patient = patientRepository.save(patient);
+        log.info("Patient updated: patientId={}", patient.getId());
+        return patientMapper.toDto(patient);
     }
 
     @Transactional
     public void delete(Long patientId) {
+        log.info("Deleting patient: patientId={}", patientId);
         Patient patient = findPatientById(patientId);
-        if (!patient.getDoctors().isEmpty()) {
-            throw new PatientAlreadyAssignedException("Patient is assigned to doctor: " + patientId);
-        }
         if (visitRepository.existsByPatientId(patientId)) {
             throw new PatientAlreadyAssignedException("Patient has visits: " + patientId);
         }
         patientRepository.delete(patient);
+        log.info("Patient deleted: patientId={}", patient.getId());
     }
 
     private User findUserById(Long userId) {
